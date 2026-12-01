@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>রামায়ণ কথামৃত | ২য় খণ্ড: অযোধ্যাকাণ্ড</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for Bengali Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Noto Serif Bengali"', 'serif'],
+                        sans: ['"Hind Siliguri"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Theme Variables */
+        :root {
+            --bg-primary: #faf8f5;
+            --bg-secondary: #ffffff;
+            --bg-accent: #f3ece1;
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+            --border-color: #e5dec9;
+            --brand-color: #b45309;
+            --brand-hover: #92400e;
+        }
+
+        [data-theme="sepia"] {
+            --bg-primary: #f4ecd8;
+            --bg-secondary: #fbf5e6;
+            --bg-accent: #e8dcc0;
+            --text-primary: #3e2f1c;
+            --text-secondary: #5c472c;
+            --border-color: #d5c5a1;
+            --brand-color: #8c3b08;
+            --brand-hover: #6b2b04;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #111827;
+            --bg-secondary: #1f2937;
+            --bg-accent: #374151;
+            --text-primary: #f3f4f6;
+            --text-secondary: #d1d5db;
+            --border-color: #374151;
+            --brand-color: #f59e0b;
+            --brand-hover: #d97706;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .theme-card {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .theme-accent {
+            background-color: var(--bg-accent);
+            border-color: var(--border-color);
+        }
+
+        .theme-text-muted {
+            color: var(--text-secondary);
+        }
+
+        .theme-brand {
+            color: var(--brand-color);
+        }
+
+        .theme-btn-brand {
+            background-color: var(--brand-color);
+            color: #ffffff;
+        }
+        .theme-btn-brand:hover {
+            background-color: var(--brand-hover);
+        }
+
+        /* Story Reading Typography */
+        .story-content p {
+            margin-bottom: 1.35em;
+            line-height: 1.9;
+            text-align: justify;
+        }
+
+        .story-content p:first-of-type::first-letter {
+            font-size: 3.2em;
+            font-weight: 700;
+            float: left;
+            line-height: 0.85;
+            margin-right: 0.18em;
+            margin-top: 0.05em;
+            color: var(--brand-color);
+        }
+
+        /* Fullscreen Reading Mode Styles */
+        body.fullscreen-reading .hide-in-fullscreen,
+        body.fullscreen-reading #top-navbar {
+            display: none !important;
+        }
+        
+        body.fullscreen-reading #main-container {
+            max-width: 850px;
+            padding-top: 2.5rem;
+            padding-right: 4.5rem;
+        }
+
+        body.fullscreen-reading #fullscreen-vertical-dock {
+            display: flex !important;
+        }
+
+        /* Auto-hide Header Transition */
+        #top-navbar {
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease, border-color 0.3s ease;
+        }
+        #top-navbar.header-hidden {
+            transform: translateY(-100%);
+        }
+
+        /* Illustrated Story Card Styling */
+        .story-illustration {
+            margin: 2.2rem 0;
+            clear: both;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--brand-color);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-amber-200 selection:text-amber-900">
+
+    <!-- Top Floating Control Bar (Auto-hides on Scroll Down, Hidden in Fullscreen) -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 z-40 theme-card border-b shadow-sm backdrop-blur-md bg-opacity-95">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between">
+            
+            <!-- Left: Sidebar Toggle & Site Title -->
+            <div class="flex items-center gap-3">
+                <button id="sidebar-toggle-btn" onclick="toggleSidebar()" title="সূচিপত্র খুলুন" class="hide-in-fullscreen p-2.5 rounded-xl theme-accent hover:opacity-80 transition flex items-center gap-2 font-medium text-sm">
+                    <i class="fa-solid fa-bars-staggered theme-brand text-lg"></i>
+                    <span class="hidden sm:inline">সূচিপত্র</span>
+                </button>
+                
+                <a href="1.html" class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl theme-btn-brand flex items-center justify-center shadow-sm">
+                        <i class="fa-solid fa-book-open text-sm"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-serif font-bold text-lg sm:text-xl leading-none theme-brand">রামায়ণ কথামৃত</h1>
+                        <p class="hide-in-fullscreen text-[11px] theme-text-muted mt-0.5">উপেন্দ্রকিশোর রায়চৌধুরী</p>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Right: Reading Controls (Font Size, Theme Switcher, Fullscreen) -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <!-- Font Size Controls -->
+                <div class="flex items-center theme-accent rounded-xl p-1 border">
+                    <button onclick="changeFontSize(-1)" title="ফন্ট ছোট করুন" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 font-bold text-xs transition">
+                        A-
+                    </button>
+                    <span id="font-size-label" class="px-1.5 text-xs font-semibold hidden md:inline">১০০%</span>
+                    <button onclick="changeFontSize(1)" title="ফন্ট বড় করুন" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 font-bold text-sm transition">
+                        A+
+                    </button>
+                </div>
+
+                <!-- Theme Switcher -->
+                <div class="flex items-center theme-accent rounded-xl p-1 border">
+                    <button onclick="setTheme('light')" id="btn-theme-light" title="দিনের আলো (Light)" class="w-8 h-8 rounded-lg flex items-center justify-center transition">
+                        <i class="fa-solid fa-sun text-amber-500 text-sm"></i>
+                    </button>
+                    <button onclick="setTheme('sepia')" id="btn-theme-sepia" title="পুঁথি মোড (Sepia)" class="w-8 h-8 rounded-lg flex items-center justify-center transition">
+                        <i class="fa-solid fa-scroll text-amber-800 text-sm"></i>
+                    </button>
+                    <button onclick="setTheme('dark')" id="btn-theme-dark" title="রাতের মোড (Dark)" class="w-8 h-8 rounded-lg flex items-center justify-center transition">
+                        <i class="fa-solid fa-moon text-indigo-400 text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Fullscreen Mode Toggle -->
+                <button onclick="toggleFullscreen()" id="fullscreen-btn" title="ফুলস্ক্রিন রিডিং মোড (কিবোর্ডে F চাপুন)" class="p-2.5 rounded-xl theme-accent border hover:opacity-80 transition flex items-center gap-1.5 text-xs font-semibold">
+                    <i id="fullscreen-icon" class="fa-solid fa-expand theme-brand"></i>
+                    <span class="hidden lg:inline" id="fullscreen-text">ফুলস্ক্রিন (F)</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Reading Progress Bar -->
+        <div class="w-full h-1 bg-transparent">
+            <div id="reading-progress" class="h-full theme-btn-brand transition-all duration-150" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Fullscreen Vertical Floating Dock (Right Side, Single Column) -->
+    <div id="fullscreen-vertical-dock" class="hidden fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-50 flex-col items-center gap-2 theme-card border p-2 rounded-2xl shadow-2xl backdrop-blur-md bg-opacity-95">
+        <!-- Exit Fullscreen -->
+        <button onclick="toggleFullscreen()" title="স্বাভাবিক মোডে ফিরুন (F)" class="w-10 h-10 rounded-xl theme-btn-brand flex items-center justify-center shadow-sm hover:scale-105 transition">
+            <i class="fa-solid fa-compress text-sm"></i>
+        </button>
+        
+        <div class="w-6 h-px" style="background-color: var(--border-color);"></div>
+
+        <!-- Font Increase -->
+        <button onclick="changeFontSize(1)" title="ফন্ট বড় করুন" class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center font-bold text-sm hover:opacity-80 transition">
+            A+
+        </button>
+        <!-- Font Scale Indicator -->
+        <span id="fs-font-label" class="text-[10px] font-bold theme-brand">100%</span>
+        <!-- Font Decrease -->
+        <button onclick="changeFontSize(-1)" title="ফন্ট ছোট করুন" class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center font-bold text-xs hover:opacity-80 transition">
+            A-
+        </button>
+
+        <div class="w-6 h-px" style="background-color: var(--border-color);"></div>
+
+        <!-- Theme Buttons -->
+        <button onclick="setTheme('light')" id="fs-btn-theme-light" title="দিনের আলো (Light)" class="w-10 h-10 rounded-xl flex items-center justify-center transition">
+            <i class="fa-solid fa-sun text-amber-500 text-sm"></i>
+        </button>
+        <button onclick="setTheme('sepia')" id="fs-btn-theme-sepia" title="পুঁথি মোড (Sepia)" class="w-10 h-10 rounded-xl flex items-center justify-center transition">
+            <i class="fa-solid fa-scroll text-amber-800 text-sm"></i>
+        </button>
+        <button onclick="setTheme('dark')" id="fs-btn-theme-dark" title="রাতের মোড (Dark)" class="w-10 h-10 rounded-xl flex items-center justify-center transition">
+            <i class="fa-solid fa-moon text-indigo-400 text-sm"></i>
+        </button>
+    </div>
+
+    <!-- Collapsible Sidebar Drawer (Default Collapsed) -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden backdrop-blur-xs transition-opacity"></div>
+    <aside id="sidebar-drawer" class="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] z-50 theme-card border-r shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="p-5 border-b flex items-center justify-between theme-accent">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-layer-group theme-brand text-xl"></i>
+                <div>
+                    <h2 class="font-serif font-bold text-lg">খণ্ড সূচিপত্র</h2>
+                    <p class="text-xs theme-text-muted">মোট ৭টি খণ্ডে সম্পূর্ণ রামায়ণ</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Dynamic Chapter List Rendered via JS Array -->
+        <div id="chapter-list-container" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+            <!-- Populated by JavaScript -->
+        </div>
+
+        <div class="p-4 border-t text-center text-xs theme-text-muted theme-accent">
+            <p>কিবোর্ড শর্টকাট: <kbd class="px-1.5 py-0.5 rounded border theme-card font-mono font-bold">F</kbd> চাপলে ফুলস্ক্রিন মোড</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <main id="main-container" class="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 transition-all duration-300">
+
+        <!-- TOP CREATOR BADGE & QR CODE -->
+        <section class="hide-in-fullscreen mb-8">
+            <div class="theme-card border rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="w-12 h-12 rounded-2xl theme-accent border flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-feather-pointed theme-brand text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold theme-accent theme-brand mb-1">ডিজিটাল সংস্করণ নির্মাতা</span>
+                        <h3 class="font-bold text-base sm:text-lg">Prepared by: <span class="theme-brand">Emam Mehedi</span></h3>
+                        <p class="text-xs theme-text-muted">ছেলেদের রামায়ণ — উপেন্দ্রকিশোর রায়চৌধুরী</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 theme-accent px-3.5 py-2 rounded-xl border">
+                    <div class="text-right">
+                        <p class="text-xs font-bold">স্ক্যান করুন</p>
+                        <p class="text-[11px] theme-text-muted">ফেসবুকে যুক্ত হতে</p>
+                    </div>
+                    <img src="https://classcaddy.netlify.app/qr.fb.png" alt="Creator QR Code" onerror="this.src='https://placehold.co/80x80/b45309/ffffff?text=QR'" class="w-14 h-14 rounded-lg border bg-white p-0.5 object-contain shadow-xs">
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER HERO HEADER -->
+        <section class="hide-in-fullscreen mb-8 text-center">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full theme-accent border text-xs sm:text-sm font-semibold theme-brand mb-3">
+                <i class="fa-solid fa-shoe-prints"></i>
+                <span>২য় খণ্ড • পৃষ্ঠা ১২ - ৩২ • ১১টি সচিত্র দৃশ্য</span>
+            </div>
+            <h1 class="font-serif font-bold text-3xl sm:text-5xl mb-3 tracking-tight">অযোধ্যাকাণ্ড</h1>
+            <p class="theme-text-muted text-sm sm:text-base max-w-2xl mx-auto">
+                রামের যৌবরাজ্য অভিষেকের আয়োজন, মন্থরার কুমন্ত্রণায় কৈকেয়ীর দুই বর প্রার্থনা, সীতা ও লক্ষ্মণসহ শ্রীরামের বনবাস যাত্রা, দশরথের মহাপ্রয়াণ এবং ভরতের পাদুকা গ্রহণ।
+            </p>
+        </section>
+
+        <!-- HERO STORY ILLUSTRATION CARD (Powered by Smart Image Engine) -->
+        <figure class="hide-in-fullscreen mb-10 theme-card border rounded-2xl overflow-hidden shadow-md">
+            <div class="relative aspect-video sm:aspect-[21/9] w-full overflow-hidden bg-amber-950">
+                <img 
+                    data-scene-id="hero"
+                    alt="চিত্রকূটে ভরতের পাদুকা গ্রহণ" 
+                    class="story-engine-img w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
+                >
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-4 sm:p-6">
+                    <div class="text-white">
+                        <span class="px-2.5 py-1 rounded-md bg-amber-600/90 text-xs font-semibold">অযোধ্যাকাণ্ডের মূল দৃশ্য</span>
+                        <p class="font-serif text-base sm:text-xl font-bold mt-1.5">“এখন হইতে এই খড়মই আমাদের রাজা” — চিত্রকূটে ভরত ও শ্রীরামের মিলন</p>
+                    </div>
+                </div>
+            </div>
+        </figure>
+
+        <!-- VISUAL SVG DIAGRAM: অযোধ্যা হইতে চিত্রকূট বনবাসের যাত্রাপথ -->
+        <section class="hide-in-fullscreen mb-10 theme-card border rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg theme-accent flex items-center justify-center theme-brand">
+                        <i class="fa-solid fa-route"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-serif font-bold text-lg sm:text-xl">চিত্ররেখায় অযোধ্যাকাণ্ড: বনবাসের যাত্রাপথ</h2>
+                        <p class="text-xs theme-text-muted">অযোধ্যা নগরী হইতে তমসা, গঙ্গা, প্রয়াগ ও যমুনা পার হইয়া চিত্রকূট পর্বত</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Custom Responsive SVG Diagram -->
+            <div class="w-full overflow-x-auto">
+                <svg viewBox="0 0 820 270" class="w-full min-w-[650px] h-auto font-sans">
+                    <defs>
+                        <linearGradient id="pathGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                            <stop offset="0%" stop-color="#b45309" />
+                            <stop offset="50%" stop-color="#d97706" />
+                            <stop offset="100%" stop-color="#15803d" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Winding Journey Path -->
+                    <path d="M 85 95 C 165 95, 175 185, 250 185 C 325 185, 335 85, 410 85 C 485 85, 495 185, 570 185 C 645 185, 665 105, 735 105" 
+                          stroke="url(#pathGrad)" stroke-width="5" stroke-dasharray="8,6" fill="none" />
+
+                    <!-- Stop 1: Ayodhya -->
+                    <circle cx="85" cy="95" r="22" fill="#b45309" />
+                    <text x="85" y="100" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">১</text>
+                    <rect x="20" y="25" width="130" height="44" rx="8" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+                    <text x="85" y="44" text-anchor="middle" fill="#78350f" font-size="13" font-weight="bold">অযোধ্যা নগরী</text>
+                    <text x="85" y="60" text-anchor="middle" fill="#92400e" font-size="10">সুমন্ত্রের রথে যাত্রা</text>
+
+                    <!-- Stop 2: Tamasa River -->
+                    <circle cx="250" cy="185" r="22" fill="#d97706" />
+                    <text x="250" y="190" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">২</text>
+                    <rect x="180" y="215" width="140" height="44" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" />
+                    <text x="250" y="234" text-anchor="middle" fill="#78350f" font-size="13" font-weight="bold">তমসা নদী তীর</text>
+                    <text x="250" y="250" text-anchor="middle" fill="#92400e" font-size="10">প্রজাদের ঘুমন্ত রাখিয়া প্রস্থান</text>
+
+                    <!-- Stop 3: Shringaverapura (Guha) -->
+                    <circle cx="410" cy="85" r="22" fill="#0284c7" />
+                    <text x="410" y="90" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">৩</text>
+                    <rect x="335" y="15" width="150" height="44" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5" />
+                    <text x="410" y="34" text-anchor="middle" fill="#075985" font-size="13" font-weight="bold">শৃঙ্গবেরপুর (গঙ্গা)</text>
+                    <text x="410" y="50" text-anchor="middle" fill="#0369a1" font-size="10">বন্ধু গুহের নৌকায় গঙ্গা পার</text>
+
+                    <!-- Stop 4: Prayag (Bharadwaja) -->
+                    <circle cx="570" cy="185" r="22" fill="#0d9488" />
+                    <text x="570" y="190" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">৪</text>
+                    <rect x="495" y="215" width="150" height="44" rx="8" fill="#ccfbf1" stroke="#0d9488" stroke-width="1.5" />
+                    <text x="570" y="234" text-anchor="middle" fill="#115e59" font-size="13" font-weight="bold">প্রয়াগ (ভরদ্বাজ আশ্রম)</text>
+                    <text x="570" y="250" text-anchor="middle" fill="#0f766e" font-size="10">গঙ্গা-যমুনা সঙ্গম ও ভেলায় পার</text>
+
+                    <!-- Stop 5: Chitrakoot -->
+                    <circle cx="735" cy="105" r="24" fill="#15803d" />
+                    <text x="735" y="110" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">৫</text>
+                    <rect x="655" y="30" width="155" height="48" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.5" />
+                    <text x="732" y="50" text-anchor="middle" fill="#14532d" font-size="13" font-weight="bold">চিত্রকূট ও মন্দাকিনী</text>
+                    <text x="732" y="67" text-anchor="middle" fill="#166534" font-size="10">পর্ণকুটীর নির্মাণ ও পাদুকা দান</text>
+                </svg>
+            </div>
+        </section>
+
+        <!-- KEY CHARACTERS & EVENTS CARDS (Rendered via JS Array) -->
+        <section class="hide-in-fullscreen mb-10">
+            <div class="flex items-center gap-2.5 mb-4">
+                <div class="w-8 h-8 rounded-lg theme-accent flex items-center justify-center theme-brand">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <h2 class="font-serif font-bold text-lg sm:text-xl">অযোধ্যাকাণ্ডের প্রধান চরিত্র ও ঘটনাবলি</h2>
+            </div>
+            <div id="character-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- MAIN STORY READING CARD -->
+        <article class="theme-card border rounded-2xl p-6 sm:p-10 md:p-12 shadow-sm mb-10">
+            <div class="flex items-center justify-between border-b pb-4 mb-8" style="border-color: var(--border-color);">
+                <div class="flex items-center gap-2 text-xs sm:text-sm theme-text-muted">
+                    <i class="fa-solid fa-book-reader theme-brand"></i>
+                    <span>মূল পাঠ্যাংশ • সম্পূর্ণ ও অখণ্ড সংস্করণ</span>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-md theme-accent font-medium">আনুমানিক পাঠকাল: ১৮ মিনিট</span>
+            </div>
+
+            <!-- Complete Unabridged Text of Ayodhyakanda with 10 Inline Story Illustrations -->
+            <div id="story-text-body" class="story-content font-serif text-lg sm:text-xl">
+                <p>রাজা দশরথের বয়স প্রায় ষাট বৎসর হইয়াছে। কাজেই এখন আর তিনি রাজ্যের কাজের জন্য আগের মতন পরিশ্রম করিতে পারেন না। আর রামও এতদিনে বিদ্যায়, বুদ্ধিতে, জোরে, সাহসে অর্থাৎ মানুষের যত রকম গুণ হইতে পারে, সকল গুণেই সকলের বড় হইয়া উঠিয়াছেন। ইহা দেখিয়া দশরথ একদিন মন্ত্রীদিগকে বলিলেন, “আমি এখন বুড়া হইয়াছি, আর কত দিনই বা বাঁচিব। তাই আমি মনে করিতেছি যে রামকে যুবরাজ করিয়া দেই।”</p>
+
+                <p>খবর পাইয়া পৃথিবীর যত ভাল ভাল রাজা আর বড় লোক সকলে দশরথের সভায় আসিয়া উপস্থিত হইলেন। সেই সভায় দশরথ বলিলেন, “আমার অনেক বয়স হইয়াছে, চুল পাকিয়া গিয়াছে, গায়ের জোর কমিয়া গিয়াছে। এই বুড়া বয়সে আমি আর রাজ্যের জন্য এত পরিশ্রম করিতে পারি না। আমার রাম এখন বড় হইয়াছেন, আর তাঁহার গুণের কথা তোমরা সকলেই জান। এজন্য আমি এখন তাঁহার হাতে রাজ্যের ভার দিতে চাহিতেছি। তাহাতে তোমরা কী বল?”</p>
+
+                <p>এ কথায় সকলে বলিল, “মহারাজ, রামের গুণের কথা কী বলিব! পৃথিবীতে এমন আর নাই। দেশের লোক রামকে যে কত ভালবাসে, তাহা বলিয়া শেষ করা যায় না। আপনি রামকে যুবরাজ করিয়া দিন, দেখিয়া আমাদের চক্ষু জুড়াক।”</p>
+
+                <p>তখন দশরথ বলিলেন, “সুন্দর চৈত্র মাস আসিতেছে; বনে ফুল ফুটিয়াছে। আপনারা শীঘ্র আয়োজন করুন। এই সুন্দর সময়ে রামকে যুবরাজ করিতে হইবে।” এই কথা শুনিয়া সভার লোক এতই আনন্দিত হইল যে, তাহাদের কোলাহলে সভাঘর ফাটে আর কি!</p>
+
+                <p>দশরথের কথায় মন্ত্রী সুমন্ত্র তখনি রামকে লইয়া আসিলেন। দশরথ পরম আদরের সহিত তাঁহাকে কাছে বসাইয়া বলিলেন, “বাবা, তোমার যেমন গুণ, সকলে তোমাকে তেমনি ভালবাসে। এখন তুমি যুবরাজ হও, তাহা দেখিয়া সকলে সুখী হউক।” রামের যাঁহারা বন্ধু, তাঁহারা শুনিবামাত্র ছুটিয়া গিয়া কৌশল্যাকে খবর দিল। সে সংবাদে কৌশল্যা কিরূপ খুশী হইয়াছিলেন, আর তাহাদিগকে কত পুরস্কার দিয়াছিলেন, তাহা বুঝিতেই পার।</p>
+
+                <p>স্থির হইল যে, পরদিনই রামকে যুবরাজ করা হইবে। সে সংবাদে অযোধ্যায় হুলস্থূল পড়িয়া গেল। অযোধ্যার লোকের মনের আনন্দে ঘরে থাকিতে না পারিয়া পথে আসিয়া কোলাহল করিতে লাগিল। গাড়ি ঘোড়া লইয়া আর চলিবার জো রহিল না। সকলের মুখে খালি রামের কথা। কেহ বলিতেছে, “বাঃ, মহারাজ কী ভাল কাজই করিলেন!” কেহ বলিতেছে, “মহারাজ চিরজীবী হউন!”</p>
+
+                <!-- SCENE 1: AYODHYA CELEBRATION -->
+                <div class="story-illustration" data-scene-slot="scene_1"></div>
+
+                <p>রানী কৈকেয়ীর একটা দাসী ছিল। তাহার নাম ছিল মন্থরা; কিন্তু তাহার পিঠে একটা মস্ত কুঁজ ছিল বলিয়া সকলে তাহাকে কুঁজী বলিয়া ডাকিত। যেমন কদাকার চেহারা, তেমনি তাহার কুটিল মন ছিল। কৈকেয়ী ঐ দাসীটিকে বাপের বাড়ি হইতে আনিয়াছিলেন, কাজেই তাহাকে বড় আদর করিতেন।</p>
+
+                <p>লোকের কলরব শুনিয়া কুঁজী ছাতে উঠিয়া দেখিতে গেল কীসের গোলমাল। সেখানে গিয়া দেখিল যে, রাস্তায় চন্দনের জল আর পদ্মের পাপড়ি ছড়ানো হইয়াছে, নিশান উড়িতেছে আর চারিদিকে কেবল গান বাজনা আর কোলাহল শুনা যায়। ইহাতে কুঁজীর মনে বড়ই ভাবনা উপস্থিত হইল। উহার কাছেই একটি ঝি রেশমী কাপড় পরিয়া হাসিমুখে দাঁড়াইয়াছিল। কুঁজী তাহাকে জিজ্ঞাসা করিল, “হাঁ গা, রামের মা কৌশল্যা কীসের জন্য লোককে এত টাকা দিতেছে?”</p>
+
+                <p>ঝি বলিল, “কাল যে রাম যুবরাজ হইবেন!”</p>
+
+                <p>এই কথা শুনিয়া আর কি কুঁজী হিংসায় স্থির থাকিতে পারে! সে হিংসায় যে তার কুঁজ ফাটিয়া যায় নাই, ইহাই আশ্চর্য! কৈকেয়ী তখন শুইয়া ছিলেন। কুঁজী সেখানে ছুটিয়া আসিয়া তাঁহাকে কী তাড়াটাই দিল!—“বড় যে শুইয়া আছ? দেখিতেছ না যে তোমার সর্বনাশ হইয়া গেল? শীঘ্র উঠ!”</p>
+
+                <p>কুঁজীর রাগ দেখিয়া কৈকেয়ী আশ্চর্য হইয়া বলিলেন, “কী হইয়াছে মন্থরা? আমার কোন বিপদ হইয়াছে কি? তুমি এত ব্যস্ত হইয়াছ কেন?” মন্থরা দাঁত মুখ খিঁচাইয়া বলিল, “তোমার যাহাতে সর্বনাশ হয় তাহাই হইয়াছে! কাল মহারাজ রামকে যুবরাজ করিবেন!”</p>
+
+                <p>এ কথা শুনিয়া কৈকেয়ীর এত আনন্দ হইল যে তিনি তখনই একখানা দামী গহনা কুঁজীকে পুরস্কার দিয়া ফেলিলেন। কুঁজী তাহা দূরে ফেলিয়া দিয়া কহিল, “কী বোকা! এমন বিপদে পড়িয়াও আবার আমোদ করিতেছ! রাম রাজা হইলে ভরতের সর্বনাশ হইবে না বুঝি? আর তুমিও বুঝি তখন কৌশল্যা রানীর দাসী হইয়া থাকিবে না?”</p>
+
+                <p>কৈকেয়ী বলিলেন, “মন্থরা, রাম বড়ই ধার্মিক; আর তিনি যখন বড় ছেলে তখন তাঁহারই তো রাজ্য পাওয়া উচিত। রাম আমাকে যেমন যত্ন করেন ভরতও তেমন করে না। আমি ভরতকে যেমন ভালবাসি, রামকেও তেমনি ভালবাসি। রাম রাজা হইলে দেখিবে, তিনি ভাইদিগকে কত সুখে রাখিবেন।”</p>
+
+                <p>কুঁজী লম্বা নিশ্বাস ছাড়িয়া বলিল, “হায় হায়, এ কেমন মেয়ে গো! আমি তোমার ভালোর জন্য এত করি, আর তুমি আমার কথায় কানই দাও না! রাম রাজা হইলে নিশ্চয় ভরতকে তাড়াইয়া দিবে, না হয় মারিয়া ফেলিবে; আর সেই রামের যে মা, কৌশল্যারানী, তাহাকে তো তুমি এতদিন হিসাবই কর নাই। সে কি তখন তাহার শোধ লইতে ছাড়িবে? তাই বলি, এইবেলা যাহাতে ভরত রাজ্য পায় আর রাম বনে চলিয়া যায়, তাহার উপায় দেখ।”</p>
+
+                <p>হায় হায়, এই কুঁজী হতভাগা কেন পৃথিবীতে জন্মিয়াছিল? কৈকেয়ীর মন তো আগে মন্দ ছিল না! দুষ্ট কুঁজীই তো তাঁহার ভিতরে হিংসা ঢুকাইয়া দিল। কুঁজী যখন ‘ভরতকে রাম মারিয়া ফেলিবে’ বলিয়া ভয় দেখাইল, তখন কাজেই কৈকেয়ী বলিলেন, “মন্থরা, আজই আমি রামকে বনে পাঠাইয়া ভরতকে রাজা করিব। এখন এই কাজটি কেমন করিয়া হইতে পারে বল।”</p>
+
+                <p>কুঁজী বলিল, “সেকি! তুমি কি সব ভুলিয়া গিয়াছ? সেই যে দণ্ডকবনের ভিতরে বৈজয়ন্তী নগরে শম্বর অসুর ছিল, দেবতাদের সঙ্গে তাহার ভয়ানক যুদ্ধ হয়। সেই যুদ্ধে আমাদের রাজা দেবতাদের সাহায্য করিতে গিয়াছিলেন, তোমাকে সঙ্গে নিয়াছিলেন। রাজা ভয়ানক অস্ত্রের ঘা খাইয়া যুদ্ধের জায়গাতেই অজ্ঞান হইয়া গেলেন তখন তুমি তাঁহাকে সেখান হইতে লইয়া আসিয়া বাঁচাইলে। তাহাতে তিনি তোমাকে দুইটি বর দিতে চাহিলেন আর তুমি বলিলে, ‘যখন ইচ্ছা হয় লইব’। এ সকল কথা তো তোমার মুখেই শুনিয়াছি। এখন কেন সেই বর চাহিয়া লও না? এক বরে রামকে বনে পাঠাও আর এক বরে ভরতকে রাজা কর। তাহা হইলেই আপদ চুকিয়া যাইবে। এক কাজ কর। তুমি ময়লা কাপড় পরিয়া মুখ ভার করিয়া মেঝেতেই পড়িয়া থাক। রাজা আসিলে কথাটিও কহিবে না, খালি রাগ করিবে আর কাঁদিবে। রাজা তোমাকে যেরূপ ভালবাসেন তাহাতে তোমার রাগ দেখিলে নিশ্চয় তুমি যাহা চাও তাহাই দিয়া তোমাকে খুশী করিবেন। কিন্তু খবরদার! আগে রাজার মুখ দিয়া এই কথাটি বাহির করিয়া লইবে যে, তুমি যাহা চাও তাহাই তিনি দিবেন। এইরকম করিয়া তাঁহাকে তাঁহার কথায় আটকাইয়া তারপর বর দুইটি চাহিবে। তাহা হইলে আর তাঁহার ‘না’ বলিবার জো থাকিবে না।”</p>
+
+                <!-- SCENE 2: MANTHARA AND KAIKEYI -->
+                <div class="story-illustration" data-scene-slot="scene_2"></div>
+
+                <p>এইরূপ করিয়া কুঁজী কৈকেয়ীর মন একেবারে খারাপ করিয়া দিল। তখন তাঁহার মুখে কুঁজীর প্রশংসা আর ধরে না। এরপর ময়লা কাপড় পরিয়া, গহনা ভাঙিয়া, রাগের ভরে মেঝেতে শুইতে আর কতক্ষণ লাগে।</p>
+
+                <p>এদিকে রাজা দশরথ রামের সংবাদ লইয়া কৈকেয়ীর মহলে আসিয়া দেখেন—কৈকেয়ীর মুখে কথা নাই, গায়ে অলঙ্কার নাই, তিনি মেঝেতে পড়িয়া কেবলই কাঁদিতেছেন। কী সর্বনাশ! কৈকেয়ীর কী হইয়াছে? কে তাঁহার এমন দশা করিল? বেচারা বুড়া রাজা ব্যস্ত হইয়া কত মিষ্ট করিয়া জিজ্ঞাসা করিলেন, “কৈকেয়ী, তোমার কি কোন অসুখ হইয়াছে? না কেহ তোমাকে কিছু বলিয়াছে? না তুমি কাহারও উপর রাগ করিয়াছ?”</p>
+
+                <p>কৈকেয়ী কোন কথারই উত্তর দিলেন না। শেষে রাজা বলিলেন, “তোমার কি কিছু চাই? বল সেটা কোন জিনিস, এখনই তাহা দিতেছি।”</p>
+
+                <p>তখন কৈকেয়ী বলিলেন, “আগে প্রতিজ্ঞা কর দিবে, তবে বলিব।”</p>
+
+                <p>রাজা বলিলেন, “এই পৃথিবীতে রামের মতন আমি কাহাকেও ভালবাসি না। সেই রামের নাম লইয়া আমি প্রতিজ্ঞা করিতেছি, তুমি যাহা চাইবে তাহাই দিব।”</p>
+
+                <p>এ কথা শুনিয়া কৈকেয়ী বলিলেন, “মহারাজ, সেই দেবাসুর যুদ্ধের কথা মনে কর। সেই যে তুমি ভয়ানক অস্ত্রের ঘা খাইয়াছিলে আর আমি তোমাকে বাঁচাইয়াছিলাম। তখন যে আমাকে দুটি বর দিতে চাহিয়াছিলে আর আমি বলিয়াছিলাম—দরকার হইলে লইব; আজ সেই দুই বর আমাকে দিতে হইবে। এখন তুমি প্রতিজ্ঞা করিয়া যদি না দাও তবে আমি নিশ্চয় মরিয়া যাইব।”</p>
+
+                <p>নিষ্ঠুর কৈকেয়ী বুঝিয়াছিলেন যে রাজা একবার ‘দিব’ বলিলে আর প্রাণ গেলেও ‘দিব না’ বলিতে পারিবেন না। তাই এখন সময় বুঝিয়া বলিলেন, “রামকে চৌদ্দ বৎসরের জন্য সন্ন্যাসী সাজাইয়া দণ্ডক বনে পাঠাইতে হইবে, আর ভরতকে রাজা করিতে হইবে।”</p>
+
+                <p>হায় কী নিষ্ঠুর কথা! সেই ভয়াবহ কথা শুনিয়াই দশরথ অজ্ঞান হইয়া পড়িয়া গেলেন। খানিক পরে একটু জ্ঞান হইলে উঠিয়া বসিয়াছিলেন কিন্তু তখনই কৈকেয়ীর কথা মনে হওয়াতে আবার অজ্ঞান হইয়া গেলেন।</p>
+
+                <p>অনেক ক্ষণ পরে আবার দশরথের জ্ঞান হইল। তখন তিনি ভয়াবহ রাগের সহিত কৈকেয়ীর দিকে চাহিয়া বলিলেন, “ওরে নিষ্ঠুর, দুষ্ট কৈকেয়ী, রাম তোর কী করিয়াছে? রাম এমন করিয়া তোর সেবা করেন, তবু তোর মনে এমন পাপ আসিল? হায় হায়! রামকে বনে পাঠাইলে আমি আর কেমন করিয়া বাঁচিব? কৈকেয়ী, আমি তোর পায়ে ধরিতেছি, আমাকে রক্ষা কর! আর যাহা ইচ্ছা হয় লও, কেবল রামকে বনে পাঠাইও না!”</p>
+
+                <!-- SCENE 3: KAIKEYI DEMANDS TWO BOONS -->
+                <div class="story-illustration" data-scene-slot="scene_3"></div>
+
+                <p>কিন্তু নিষ্ঠুর কৈকেয়ীর মনে দয়া হইল না। রাত্রি প্রভাত হইলে সুমন্ত্র আসিয়া দশরথকে বলিলেন, “মহারাজ, যুবরাজের অভিষেকের সকল আয়োজন প্রস্তুত।” কৈকেয়ী সুমন্ত্রকে বলিলেন, “সুমন্ত্র, শীঘ্র রামকে এইখানে ডাকিয়া আন।” রাম আসিয়া পিতাকে এমন দুঃখিত ও অজ্ঞানপ্রায় দেখিয়া ব্যস্ত হইয়া জিজ্ঞাসা করিলেন, “মা, বাবার কী হইয়াছে? আমি কি কোন অপরাধ করিয়াছি?”</p>
+
+                <p>রাম বলিলেন, “মা, এমন কথা কেন বলিতেছেন? বাবা যে কাজ করিবেন বলিয়াছেন, আমি কখনই তাহাতে বাধা দিব না। বাবার কথা কি অমান্য করিতে পারি?”</p>
+
+                <p>তাহা শুনিয়া কৈকেয়ী বলিলেন, “কথাটি বাপু আর কিছুই নয়। তোমার বাবা আগে আমাকে দুটি বর দিবেন বলিয়াছিলেন, সেই বর আমি আজ চাহিয়াছি। একটা বর এই যে, তুমি মাথায় জটা লইয়া গাছের ছাল পরিয়া চৌদ্দ বৎসরের জন্য দণ্ডক বনে যাইবে। আর একটা বর চাহিয়াছি যে, এই যে সব আয়োজন হইয়াছে, তাহা দিয়া আমার ভরতই রাজা হইবে। মহারাজের কষ্ট হইতেছে বলিয়া মুখে এ সকল কথা বলিতে পারিতেছেন না, তাই আমি বলিলাম। পিতার কথা তোমার রাখা উচিত।”</p>
+
+                <p>এ কথা শুনিয়া দশরথ দুঃখে নিশ্বাস ফেলিলেন। কিন্তু রাম একটুও দুঃখিত না হইয়া বলিলেন, “আচ্ছা মা, তাহাই করিব। এমন কী কাজ আছে, বাবা বলিলে যাহা না করিতে পারি? আজই ভরতকে আনিতে দূত পাঠাইয়া দিন। আমিও আজই বনে চলিয়া যাইতেছি। কিন্তু বাবা কেন নিজে আমাকে এ কথা বলিলেন না?”</p>
+
+                <p>কৈকেয়ী বলিলেন, “মহারাজের বড় লজ্জা হইয়াছে, তাই কথা বলিতেছেন না। কিন্তু তুমি যতক্ষণ চলিয়া না যাইতেছ, ততক্ষণ তাঁহার স্নানাহার নাই।”</p>
+
+                <p>এই কথা শুনিয়া দশরথ হায় হায় করিতে করিতে আবার অজ্ঞান হইয়া গেলেন। বনে যাইবার কথায় রামের কোন কষ্টই হয় নাই, কিন্তু পিতার দুঃখে তিনি অস্থির হইলেন। কিন্তু হায়! এই সময় পিতার একটু সেবাও করিতে পারিলেন না, কারণ এখনই তাঁহাকে বনে যাইতে হইবে! কোন রকমে রাজাকে একটু তুলিয়া বসাইয়াই তাঁহাকে চলিয়া আসিতে হইল।</p>
+
+                <p>কৈকেয়ীর ব্যবহারে লক্ষ্মণ রাগে অস্থির হইয়া উঠিলেন কিন্তু রামের কিছুমাত্র দুঃখের ভাব দেখা গেল না। তিনি লক্ষ্মণকে সঙ্গে করিয়া ধীরে ধীরে কৌশল্যার বাড়িতে চলিলেন। সেখানে মেয়েরা সুন্দর সাজ পোশাক পরিয়া তাঁহারই জন্য আমোদ আহ্লাদ করিতেছিল। তাহা দেখিয়াও তাঁহার দুঃখ হইল না। তাঁহার মনে কেবল এই ভাবিয়া দুঃখ হইল যে, তিনি গেলে হয়তো তাঁহার পিতা মাতা মরিয়া যাইবেন।</p>
+
+                <p>রামের বনবাসের কথা ততক্ষণে অনেকেই শুনিয়াছে আর সকলেই কাঁদিয়া কাঁদিয়া রাজার নিন্দা করিতেছে। কিন্তু মা কৌশল্যা তখনও ইহার কিছুই জানিতে পারেন নাই। রাম যুবরাজ হইবেন তাহাই তিনি জানেন আর তাঁহারই জন্য মনের সুখে দেবতার পূজা করিতেছেন।</p>
+
+                <p>এমন সময় রাম উপস্থিত হইয়া তাঁহাকে প্রণাম করিলেন। কৌশল্যা আনন্দে তাঁহার গায়ে হাত বুলাইতে বুলাইতে কহিলেন, “বাবা, আজ তুমি যুবরাজ হইবে। আশীর্বাদ করি, অনেক দিন সুখে বাঁচিয়া থাক। ধর্মে তোমার মতি হউক আর সকলে তোমাকে ভালবাসুক।”</p>
+
+                <p>রাম বলিলেন, “মা, তোমার বড় দুঃখের সময় আসিয়াছে। তুমি তো জান না মা, আমি এখনই দণ্ডকবনে যাইব। মহারাজ ভরতকে রাজ্য দিবেন আর আমাকে চৌদ্দ বৎসরের জন্য বনে যাইতে হইবে।”</p>
+
+                <p>আমরা অনেক সময়ে লোকের কষ্ট বুঝিতে পারি। কিন্তু হায়, আমাদের এমন কী সাধ্য আছে যে, মা কৌশল্যার প্রাণের কষ্ট বুঝিতে পারিব? তিনি অজ্ঞান হইয়া গেলেন, সকলে সেবা করিয়া তাঁহাকে সুস্থ করিল। জ্ঞান হইলে পর তিনি বলিলেন, “বাছা রাম, তোমাকে হারাইয়া আমি কী করিয়া বাঁচিব? হায় হায়, আমার বুকটা কি লোহার যে এত দুঃখেও ফাটিয়া গেল না? আমার কি মরণ নাই? আহা, যমের ঘরে বুঝি আমার মতন দুঃখিনীর জন্য একটু জায়গা হইবে না! বাছা, আমাকে তোমার সঙ্গে লইয়া চল।”</p>
+
+                <p>কৌশল্যার দুঃখ দেখিয়া লক্ষ্মণ কাঁদিতে কাঁদিতে বলিলেন, “মা, দাদা কীসের জন্য বনে যাইবেন? মহারাজ এখন বুড়া হইয়াছেন, তাঁহার কি মাথার ঠিক আছে? তাহা না হইলে কেন স্ত্রীর কথায় ভুলিয়া এমন লোককে বনে পাঠাইতেছেন? এমন রাজার কথা না শুনিলে কী হয়?”</p>
+
+                <p>তারপর তিনি রামকে বলিলেন, “দাদা, একবার হুকুম দাও তো দেখি কে তোমাকে রাজ্য না দেয়! না হয় অযোধ্যার সব লোককে মারিব। বাবাকেও মারিব। আমার প্রাণ থাকিতে কাহার সাধ্য তোমাকে ঠকাইয়া ভরতকে রাজ্য দেয়!”</p>
+
+                <p>ইহা শুনিয়া কৌশল্যা বলিলেন, “শোন রাম, লক্ষ্মণ কী বলিতেছে! বাবা, তুমি বনে যাইও না! তাহা হইলে আমি কখনই বাঁচিব না। মাকে মারিলে তোমার পাপ হইবে।”</p>
+
+                <p>কৌশল্যার কষ্ট দেখিয়া রামের বুক ফাটিয়া যাইতে লাগিল। তিনি বলিলেন, “মা, কাঁদিও না। বাবার কথা আমি কী করিয়া অমান্য করিব? ভাই লক্ষ্মণ, তুমি আমাকে কত ভালবাস, তাহা কি আমি জানি না? তোমার কষ্ট বুঝিতেছি কিন্তু যাহাতে ধর্ম হয় তাহাই আমাদের করা উচিত। কাজেই বাবা যখন বলিয়াছেন, তখন আমায় বনে যাইতেই হইবে।”</p>
+
+                <p>তারপর হাতজোড় করিয়া রাম কৌশল্যাকে বলিলেন, “বাবা ধর্ম ঠিক রাখিবার জন্যই আমাকে বনে পাঠাইতেছেন। আমাদের কি উচিত তাঁহার কথা অমান্য করা? মা, আমাকে বনে যাইবার অনুমতি দাও; আর আশীর্বাদ কর, যেন চৌদ্দ বৎসর পরে আবার আসিয়া তোমার পায়ের ধূলা লইতে পারি। তোমার পায়ে ধরি মা, আমাকে বাধা দিও না!”</p>
+
+                <!-- SCENE 4: RAMA TAKING LEAVE FROM KAUSHALYA -->
+                <div class="story-illustration" data-scene-slot="scene_4"></div>
+
+                <p>এইরূপ করিয়া রাম কৌশল্যাকে কত বুঝাইলেন কিন্তু কৌশল্যা তবুও বলিলেন, “বাবা, আমি তোমার সঙ্গেই যাইব!”</p>
+
+                <p>রাম বলিলেন, “দেখ মা, কৈকেয়ী ছল করিয়া বাবাকে কী ভয়ানক দুঃখে ফেলিয়াছেন। আমি তো বনে চলিলাম, তারপর তুমিও যদি আমার সঙ্গে যাও, তবে কি বাবা বাঁচিবেন? মা, এমন কথা মনে ভাবিও না। যতদিন বাবা বাঁচিয়া আছেন, ততদিন তাঁহার সেবা কর। চৌদ্দ বৎসর পরে নিশ্চয় আমি আবার আসিব।”</p>
+
+                <p>এইরূপে রাম অনেক বুঝাইলে পর কৌশল্যা ভক্তিভরে দেবতার পূজা করিতে বসিলেন, যাহাতে রামের কোন অমঙ্গল না হয়। পূজা শেষ হইলে তাঁহাকে বুকে চাপিয়া ধরিয়া তাঁহার মুখখানির দিকে একদৃষ্টে চাহিয়া রহিলেন; চক্ষু আর ফিরিতে চাহে না। শেষে রাম তাঁহার পায়ের ধূলা মাথায় লইয়া সীতার নিকট বিদায় লইতে চলিলেন।</p>
+
+                <p>সীতাও বিপদের কথা কিছুই জানিতে পারেন নাই কিন্তু রামের মুখ দেখিয়াই তিনি বুঝিতে পারিলেন যে একটা বিপদ হইয়াছে। রাম যখন বনে যাইবার কথা বলিলেন, তখন সীতা রাজ্য গেল বলিয়া কোন দুঃখ করিলেন না। তিনি কেবল বলিলেন, “আমি তোমার সঙ্গে যাইব।”</p>
+
+                <p>রাম অনেক নিষেধ করিলেন। বনে যত ক্লেশ যত ভয় আছে, তাহাদের কথা বলিয়া অনেক বুঝাইলেন কিন্তু সীতা তাহা শুনিবেন কেন? তিনি রামের গলা জড়াইয়া ধরিয়া এমন কাঁদিতে লাগিলেন যে, রাম কিছুতেই তাঁহাকে রাখিয়া যাইতে পারিলেন না। রাম বলিলেন, “তবে চল। আমি যেমন করিয়া থাকিব, তুমিও তেমনি করিয়া থাকিবে। আমাদের যাহা কিছু আছে তাহা বিলাইয়া দিয়া চল আমরা শীঘ্র বনে যাই।”</p>
+
+                <p>লক্ষ্মণ রামের আগেই সেখানে আসিয়াছিলেন। রাম আর সীতার কথাবার্তা শুনিয়া তিনি বলিলেন, “দাদা, যদি যাইবেই, তবে আমি ধনুক বাণ লইয়া তোমার আগে যাইব। আমি তোমাকে ছাড়িয়া থাকিতে পারিব না।”</p>
+
+                <p>সুতরাং, লক্ষ্মণকে সঙ্গে লইতে হইল। লক্ষ্মণ দেখিতে দেখিতে সকলের নিকট বিদায় লইয়া অস্ত্রশস্ত্র বাঁধিয়া প্রস্তুত। রাম লক্ষ্মণ আর সীতা দশরথের সহিত দেখা করিবার জন্য পথ দিয়া হাঁটিয়া চলিলেন। তাহা দেখিয়া সকলে বলিতে লাগিল, “হায় হায়, যে রাম কখনও একা পথ চলেন নাই, যে সীতা কখনও ঘরের বাহির হন নাই, আজ কিনা তাঁহারা এমনিভাবে হাঁটিয়া চলিয়াছেন! দশরথকে নিশ্চয়ই ভূতে পাইয়াছে, নহিলে এরূপ হইবে কেন? এ দেশে আমরা আর থাকিব না। চল আমরা রামের সঙ্গে বনে চলিয়া যাই।”</p>
+
+                <p>রামকে বিদায় দিতে দশরথের কীরূপ কষ্ট হইয়াছিল, তাহা আর আমি লিখিয়া কত জানাইব? কৈকেয়ীর ছল বুঝিতে না পারিয়া তাঁহাকে বর দিয়া বসিয়াছেন, কাজেই এখন আর নিজে কী করিয়া ‘না’ বলেন! কিন্তু রাম তাঁহার কথায় বনে যান, ইহা তাঁহার একেবারেই ইচ্ছা নহে। তাই তিনি রামকে বলিলেন, “বাছা রে, তুমি আমাকে বাঁধিয়া রাখিয়া নিজে অযোধ্যার রাজা হও।”</p>
+
+                <p>রাম বলিলেন, “বাবা, আপনি আরও হাজার বৎসর বাঁচিয়া থাকিয়া সুখে রাজ্য করুন। আমি রাজ্য চাহি না। আমি বনে গিয়া আপনার প্রতিজ্ঞা রাখিয়া, তারপর আবার আপনার পায়ের ধূলা লইতে আসিব।”</p>
+
+                <p>আর একটি দিন রামকে রাখিতে পারিলেও হয়তো দশরথের মনে কতকটা আরাম হইত। কিন্তু আর একটি দিনও তাঁহাকে রাখিবার উপায় নাই, কারণ সেইদিনই তাঁহার যাইবার কথা।</p>
+
+                <p>শেষে দশরথ সুমন্ত্রকে বলিলেন, “রামের সঙ্গে অনেক সৈন্য, অস্ত্রশস্ত্র আর গাড়ি ঘোড়া দাও। শহরের লোকেরা তাঁহার সঙ্গে যাউক। লোকজন, টাকাকড়ি কিছুতেই যেন তাঁহার কষ্ট না হয়।”</p>
+
+                <p>ইহা শুনিয়া কৈকেয়ী বলিলেন, “মহারাজ, সবই যদি রামের সঙ্গে পাঠাইবেন, তবে আমার ভরতের রাজা হইয়াই বা কী লাভ?”</p>
+
+                <p>রাম বলিলেন, “বাবা, আমার একখানা খন্তা, একটি পেটরা আর খানকতক ছেঁড়া ন্যাকড়া হইলেই চলিবে।”</p>
+
+                <p>এই কথা বলিতে বলিতেই কৈকেয়ী তিন টুকরা ন্যাকড়া লইয়া উপস্থিত। রাম, লক্ষ্মণ ভাল কাপড় ছাড়িয়া ন্যাকড়া পরিলেন। কিন্তু হায়, সীতা তো জানেন না কেমন করিয়া ন্যাকড়া পরিতে হয়! তিনি শুধু তাহা হাতে করিয়া দাঁড়াইয়া রহিলেন। সুতরাং, রামকেই নিজ হাতে সেই ন্যাকড়াখানা তাঁহার রেশমী শাড়ির উপরে জড়াইয়া দিতে হইল। তাহা দেখিয়া কাহার সাধ্য চোখের জল থামাইয়া রাখে!</p>
+
+                <p>তখন বশিষ্ঠ সীতাকে ন্যাকড়া পরাইতে বারণ করিয়া কৈকেয়ীকে অনেক বকিলেন। দশরথও বলিলেন, “সীতাকে ন্যাকড়া পরাইতে হইবে এমন বর তো আমি কখনও দিই নাই! সীতা সকল রকম ধনরত্ন সঙ্গে লইয়া যাউক।”</p>
+
+                <p>সকলের শেষে রাম হাতজোড় করিয়া দশরথকে বলিলেন, “মহারাজ, আমার দুঃখিনী মাকে দেখিবেন।”</p>
+
+                <p>এদিকে যাইবার সময় উপস্থিত। সুমন্ত্র রথ সাজাইয়া প্রস্তুত। সুতরাং, তিন জনে সকলকে প্রণাম করিয়া বিদায় লইলেন। রানী সুমিত্রা তখন লক্ষ্মণকে আশীর্বাদ করিয়া কহিলেন, “বাবা, তুমি রামের সহিত যাও। সকল সময় তাঁহার কাছে থাকিও। রাম ছাড়া তোমার আর কেহই নাই। রামকে মনে করিও যেন রাজা দশরথ, সীতাকে মনে করিও যেন আমি, আর বনকে মনে করিও যেন অযোধ্যা।”</p>
+
+                <!-- SCENE 5: EXILE DEPARTURE ON CHARIOT -->
+                <div class="story-illustration" data-scene-slot="scene_5"></div>
+
+                <p>তারপর আগে সীতাকে সুন্দর কাপড় পরাইয়া রথে তুলিয়া দেওয়া হইল। পরে রাম লক্ষ্মণ অস্ত্রশস্ত্র, পেঁটরা, আর সীতার চৌদ্দ বৎসরের মতন কাপড় লইয়া তাঁহার সঙ্গে উঠিয়া বসিলেন। রথ চলিতে দেখিয়া সকলে পাগলের মত হইয়া তাহার সঙ্গে সঙ্গে ছুটিল। যখন রথের সঙ্গে আর ছুটিতে পারে না তখন তাহারা অতি কাতরভাবে সুমন্ত্রকে বলিতে লাগিল, “ও সুমন্ত্র, একটু আস্তে যাও! আমরা যে আর পারি না!”</p>
+
+                <p>রাম অনেক সহ্য করিতে পারিতেন, কিন্তু এতটা কী সহা যায়! নিজে দশরথ, এমন কি রানীরা অবধি ছুটিয়া আসিতেছেন। তাঁহাদের কান্নায় বুঝি পাথরও গলিয়া যায়—মানুষ তো মানুষ! রাম অস্থির হইয়া সুমন্ত্রকে ক্রমাগত বলিতেছেন, “জোরে চালাও!”</p>
+
+                <p>কিন্তু সুমন্ত্র জোরে চালাইবে কী? ওদিকে যে রাজা নিজে বলিতেছেন, “রথ থামাও!” মা কৌশল্যা “হা রাম! হা সীতা! হা লক্ষ্মণ!” বলিয়া এলোচুলে পাগলিনীর মতন ছুটিয়া আসিতেছেন। যাহা হউক, সুমন্ত্র যখন দেখিলেন যে রাম আর কিছুতেই সহ্য করিতে পারিতেছেন না, তখন তিনি রথ জোরে চালাইয়া দিলেন। তখন আর রথের সঙ্গে সঙ্গে চলিতে না পারিয়া প্রায় সকলকেই ফিরিতে হইল।</p>
+
+                <p>দশরথকেও অনেক কষ্টে ফিরানো হইল। কিন্তু যতক্ষণ রথের ধূলা দেখা যাইতেছিল, ততক্ষণ তাঁহাকে ঘরে আনা গেল না। রথের দিকে চাহিয়া তিনি সেইখানে মাটিতে বসিয়া রহিলেন, আর দাঁড়াইবার শক্তি নাই। রথ চোখের আড়ালে চলিয়া গেলে বসিয়াও আর থাকিতে পারিলেন না।</p>
+
+                <p>একটু সুস্থ হইলে পর দশরথ কৌশল্যার হাতখানি ধরিয়া কাঁদিতে কাঁদিতে ঘরে চলিলেন—কৈকেয়ীর ঘরে নহে, কৌশল্যার ঘরে। কৈকেয়ী রাজাকে নিতে আসিলেন; কিন্তু রাজা বলিলেন, “তুই আমাকে ছুঁইস না!”</p>
+
+                <p>কৌশল্যার ঘরে আসিয়া দশরথ সেই যে বিছানায় শুইলেন, তাহাই তাঁহার শেষ শয়ন। কাঁদিতে কাঁদিতে সমস্ত দিন চলিয়া গেল। রাত্রিতে অনেক কষ্টে কৌশল্যাকে বলিলেন, “আমি যে তোমাকে দেখিতে পাইতেছি না! আমার গায়ে হাত দাও!”</p>
+
+                <p>কৌশল্যা রাজার কাছে আসিয়া কাঁদিতে লাগিলেন। তাঁহার দুঃখ দেখিয়া সুমিত্রা বলিলেন, “দিদি, এত দুঃখ কেন করিতেছ? রাম কেমন বীর তাহা কি জান না? লক্ষ্মণও তাহার সঙ্গে গিয়াছে, তাহাদের কীসের ভয়? আবার তাহারা অযোধ্যায় ফিরিয়া আসিবে।”</p>
+
+                <p>সুমিত্রার কথা শুনিয়া কৌশল্যা অনেক শান্ত হইলেন।</p>
+
+                <p>দশরথকে যখন ফিরাইয়া আনা হইল, তখনও অযোধ্যার অনেক লোক রথের সঙ্গে সঙ্গে ছুটিয়াছিল। তাহারা কিছুতেই ফিরিতে চাহিল না। তাহাদের মধ্যে অনেক বৃদ্ধ ব্রাহ্মণ ছিলেন, তাঁহাদের গায়ে জোর নাই, মাথা কাঁপে, তবুও তাঁহারা যাইবেনই। তাঁহাদের কষ্ট দেখিয়া রাম লক্ষ্মণ আর সীতা রথ হইতে নামিয়া তাঁহাদের সঙ্গে সঙ্গে হাঁটিয়া চলিলেন। ব্রাহ্মণেরা বলিলেন, “বাছা রাম, আমরা তোমার সঙ্গে যাইব।”</p>
+
+                <p>এইরূপে তাঁহারা তমসা নদীর ধারে আসিয়া উপস্থিত হইলেন। ততক্ষণে সন্ধ্যা হইয়াছে। কাজেই সেখানেই রাত্রিতে থাকিবার আয়োজন হইল।</p>
+
+                <p>ভোরে উঠিয়া রাম দেখিলেন যে, অযোধ্যার লোকেরা তখনও ঘুমাইতেছে। তখন তিনি চুপি চুপি সুমন্ত্রকে উঠাইয়া বলিলেন, “চল, এইবেলা আমরা চলিয়া যাই।”</p>
+
+                <p>সুমন্ত্র রথ সাজাইয়া আনিলেন, কিন্তু রাম লক্ষ্মণ ও সীতা তাহাতে চড়িয়া আর বেশী দূরে গেলেন না। খানিক পরেই তাঁহারা রথ হইতে নামিয়া সুমন্ত্রকে বলিলেন, “তুমি রথখানি উত্তর দিক হইতে ঘুরাইয়া আন।”</p>
+
+                <p>শুধু রথ হালকা বলিয়া পথে কিনা তাহার দাগ পড়িবে না, তাই রাম শুধু রথখানিকে ঘুরাইয়া আনিতে দিলেন। তিনি জানিতেন যে ঐরূপ করিলে আর অযোধ্যার লোকেরা রথের চিহ্ন দেখিয়া তাঁহাদিগকে খুঁজিয়া বাহির করিতে পারিবে না। তাই তাঁহারা পথ ছাড়িয়া বনের ভিতর দিয়া চলিতে লাগিলেন আর সুমন্ত্র শুধু রথখানিকে কিছু দূরে আনিয়া অন্য এক স্থান হইতে আবার তাঁহাদের তিন জনকে তুলিয়া লইলেন।</p>
+
+                <p>এদিকে তমসা নদীর ধারে সেই লোকগুলি জাগিয়া দেখিল যে রাম নাই। তখন তাহারা এই বলিয়া কাঁদিয়া অস্থির হইল, “হায় হায়, কেন ঘুমাইলাম? আমাদের ভাগ্যে কি এই ছিল? রাম কি শেষে এইরূপ করিয়া আমাদিগকে ফেলিয়া গেলেন?” কাঁদিতে কাঁদিতে তাহারা রথের চিহ্ন দেখিয়া খানিক দূরে গেল। কিন্তু তাহার পরে রথ কোন দিকে গিয়াছে আর কিছু বুঝিতে পারিল না। তখন নিতান্ত দুঃখের সহিত তাহাদিগকে ফিরিতে হইল।</p>
+
+                <p>রথ সমস্ত দিন চলিয়া সন্ধ্যাকালে শৃঙ্গবের নগরের নিকট গঙ্গার ধারে আসিয়া উপস্থিত হইল। এই স্থানের রাজার নাম গুহ। তিনি রামের বন্ধু। রাম আসিয়াছেন শুনিবামাত্রই গুহ তাড়াতাড়ি অনেক লোকজন আর ভাল ভাল খাবার জিনিস লইয়া সেখানে আসিয়া উপস্থিত হইলেন। রামের থাকিবার জন্য সুন্দর বিছানা, ঘোড়ার জন্য ঘাস, কিছুই আনিতে তিনি বাকি রাখেন নাই। তাঁহার ইচ্ছা যে, রামকে তাঁহাদের রাজা করিয়া সেইখানেই রাখেন।</p>
+
+                <p>রাম আদরের সহিত তাঁহার সঙ্গে কোলাকুলি করিয়া বলিলেন, “ভাই, তোমার ভালবাসাতেই আমার যার-পর-নাই সুখ হইয়াছে। কিন্তু তোমার জিনিস আমি কী করিয়া লইব? আমার যে তপস্বীর মতন ফল মূল খাইয়া থাকিতে হইবে। আমাদের কিছুই দরকার নাই; কেবল ঘোড়াগুলিকে দুটি ঘাস দিতে বল।”</p>
+
+                <p>কাজেই গুহ রামকে আর পিড়াপিড়ি করিলেন না। রাম ও সীতা জল মাত্র খাইয়া গাছতলায় শুইয়া রহিলেন।</p>
+
+                <p>রাত্রিতে রাম ঘুমাইলেন কিন্তু লক্ষ্মণ জাগিয়া পাহারা দিতে লাগিলেন। তাহা দেখিয়া গুহ মনের দুঃখে বলিলেন, “রাজপুত্র, আমরাই জাগিয়া বন্ধুকে পাহারা দিব, আপনি ঘুমান।”</p>
+
+                <p>লক্ষ্মণ বলিলেন, “দাদার এই দুঃখের সময় আমি কেমন করিয়া ঘুমাইব? ইহার পরে বাবা আর বেশী দিন বাঁচিবেন না। তখন মা কৌশল্যা আর সুমিত্রাও নিশ্চয়ই মরিয়া যাইবেন।”</p>
+
+                <p>লক্ষ্মণের আর গুহের ঘুম হইল না, সমস্ত রাত্রি তাঁহাদের কাঁদিয়াই কাটিল।</p>
+
+                <p>পরদিন সকালে সুমন্ত্রকে বিদায় দিয়া আর গুহের নিকট বিদায় লইয়া রাম লক্ষ্মণ আর সীতা নৌকায় গঙ্গা পার হইলেন। বুড়া সুমন্ত্রের কি আর অযোধ্যায় ফিরিয়া যাইতে পা চলে? রামের সঙ্গে যাইবার জন্য তিনি কতই না মিনতি করিয়াছিলেন! কিন্তু রাম বলিলেন, “তুমি যদি অযোধ্যায় ফিরিয়া না যাও, তবে কৈকেয়ী মনে করিবেন যে আমি বুঝি বনে যাই নাই। তাহা হইলে বাবাকে তিনি বড়ই কষ্ট দিবেন।”</p>
+
+                <p>সুতরাং, সুমন্ত্র আর রামের সঙ্গে যাইতে পারিলেন না। তিনি একদৃষ্টে রামের দিকে চাহিয়া রহিলেন। যখন আর রামকে দেখিতে পাইলেন না, তখন তাঁহার চোখ দিয়া ঝর-ঝর করিয়া জল পড়িতে লাগিল।</p>
+
+                <!-- SCENE 6: CROSSING THE GANGES WITH GUHA -->
+                <div class="story-illustration" data-scene-slot="scene_6"></div>
+
+                <p>গঙ্গা পার হইবার পূর্বেই রাম লক্ষ্মণ বটের আঠায় জটা পাকাইয়া তপস্বী সাজিয়াছিলেন। গঙ্গা নদীর ওপারে বৎস দেশ। সেখানে হরিণ মারিয়া খাইয়া, তাঁহারা বর্ম পরিয়া ধনুর্বাণ হাতে বনের ভিতরে প্রবেশ করিলেন। এক রাত্রি তাঁহাদের সেই বনের ভিতরেই কাটিল। তাহার পরদিন সন্ধ্যার সময় তাঁহারা প্রয়াগে গিয়া উপস্থিত হইলেন। সেখানে ভরদ্বাজ মুনির আশ্রমের নিকট গঙ্গার সহিত যমুনা আসিয়া মিলিয়াছে।</p>
+
+                <p>রাম লক্ষ্মণ ভরদ্বাজের আশ্রমে আসিলে পর তিনি তাঁহাদিগকে অনেক আদর যত্ন করিলেন। ভরদ্বাজ রামকে তাঁহার আশ্রমেই রাখিতে চাহিয়াছিলেন। কিন্তু সে স্থানের খুব কাছেই লোকজনের বাস বলিয়া রামের সেখানে থাকিতে তত ভাল লাগিল না। তিনি ভরদ্বাজকে বলিলেন, “দয়া করিয়া আমাদিগকে একটি নির্জন ভাল জায়গা দেখাইয়া দিন।”</p>
+
+                <p>ভরদ্বাজ বলিলেন, “তবে তুমি এখান হইতে দশ ক্রোশ দূরে চিত্রকূট পর্বতে গিয়া বাস কর। চিত্রকূট খুব সুন্দর আর নির্জন স্থান। সেখানে ফল ফুল, নদী ঝরনা, পাখি হরিণ অনেক আছে। সে স্থানটি তোমাদের বেশ ভাল লাগিবে।”</p>
+
+                <p>তাহার পরদিনই তাঁহারা ভরদ্বাজকে প্রণাম করিয়া চিত্রকূট যাত্রা করিলেন। পথে যমুনা নদী পার হইতে হয়। নদীর ধারে শুকনা কাঠের অভাব নাই। খসখসের দড়িতে সেই কাঠ বাঁধিয়া পার হইবার জন্য ভেলা প্রস্তুত হইল। ভেলার উপর আবার জামের আর বেতের ডাল দিয়া একটা গদি করিতেও বাকি রহিল না—সীতার বসিবার জন্য একটু মোলায়েম জায়গা তো চাই! এই কারিকুরিটি অবশ্য লক্ষ্মণের, সীতার সুবিধা করিতে তিনি সর্বদাই ব্যস্ত। এই ভেলায় জিনিসপত্র-সুদ্ধ তাঁহারা নদী পার হইলেন।</p>
+
+                <p>তারপর আগে লক্ষ্মণ, মাঝখানে সীতা, পিছনে রাম—এইরূপ করিয়া তাঁহারা পথ চলিতে লাগিলেন। পথের দুই ধারে সুন্দর সুন্দর ফুল ফুটিয়া আছে। সীতা তাঁহার মিষ্ট কথায় রামকে জিজ্ঞাসা করেন, “এটি কী ফুল?” অমনি লক্ষ্মণ তাহা তুলিয়া আনিয়া দেন।</p>
+
+                <p>এইরূপে এক দিন পথ চলিয়া তাঁহারা চিত্রকূট পর্বতের কাছে আসিলেন। সে স্থানটি অতি চমৎকার। তাহার কাছে মন্দাকিনী নামে অতি সুন্দর একটি নদী। সেই নদীর ধারে তাঁহারা কাঠ আর লতা-পাতা দিয়া সুন্দর একখানা ঘর বাঁধিলেন। মণিমাণিক্যের কাজ করা শ্বেত পাথরের বাড়িতে থাকা যাঁহাদের অভ্যাস, এখন তাঁহাদের থাকিবার জায়গা হইল একটি কুঁড়ে। সেই কুঁড়ে ঘরখানিতে তাঁহাদের বেশ সুখেই দিন কাটিতে লাগিল।</p>
+
+                <!-- SCENE 7: CHITRAKOOT HERMITAGE -->
+                <div class="story-illustration" data-scene-slot="scene_7"></div>
+
+                <p>সুমন্ত্র অযোধ্যায় ফিরিয়া আসিলে তাঁহাকে দেখিয়া দশরথের দুঃখ আরও বাড়িয়া গেল। প্রথমে তিনি অজ্ঞান হইয়া গিয়াছিলেন। জ্ঞান হইলে পর জিজ্ঞাসা করিলেন, “সুমন্ত্র, তুমি চলিয়া আসার সময় তাহারা কী বলিল?”</p>
+
+                <p>সুমন্ত্র বলিলেন, “রাম আপনাদের সকলকে প্রণাম জানাইয়াছেন আর বলিয়াছেন, ‘মাকে বলিও তিনি যেন সর্বদা বাবার সেবা করেন। ভরতকে বলিও, তিনি যেন রাজা হইয়া বাবাকে অমান্য না করেন’। আর লক্ষ্মণ রাগের সহিত বলিয়াছেন, ‘সুমন্ত্র, বাবা যখন দাদাকে বনে পাঠাইয়াছেন, তখন আর তাঁহার উপরে আমার একটুও ভক্তি নাই’। সীতা কিছুই বলেন নাই, তিনি কেবল হেঁটমুখে চোখের জল ফেলিয়াছেন আর এক-একবার রামের মুখের দিকে আর রথের দিকে তাকাইয়াছেন।”</p>
+
+                <p>ইহার পর রাজা দশরথ ক্রমেই অস্থির হইয়া পড়িতে লাগিলেন। তিনি বুঝিতে পারিলেন যে তিনি আর অধিকক্ষণ বাঁচিবেন না। যখন তাঁহার বয়স অল্প ছিল, তখন তিনি একবার অন্ধকার রাত্রিতে হাতি ভাবিয়া এক অন্ধ মুনির ছেলেকে তীর দিয়া মারিয়া ফেলেন। তাহাতে সেই অন্ধ মুনি দুঃখে মরিয়া যান আর মরিবার পূর্বে দশরথকে এই বলিয়া শাপ দেন, “তোমারও এইরূপ পুত্রের শোকে প্রাণ যাইবে।”</p>
+
+                <p>মৃত্যুর সময় সেই কথা মনে করিয়া দশরথ দুঃখ করিতে লাগিলেন। তারপর ক্রমে তাঁহার শরীর অবশ হইয়া আসিল। শেষে “হা রাম! হা কৌশল্যা! হা সুমিত্রা! হা রে দুষ্ট কৈকেয়ী!” এই বলিতে বলিতে রাত্রি দুই প্রহরের সময় তাঁহার প্রাণ বাহির হইয়া গেল। রামকে বনে পাঠাইয়া দশরথ ছয় দিন মাত্র বাঁচিয়া ছিলেন।</p>
+
+                <!-- SCENE 8: DEATH OF KING DASHARATHA -->
+                <div class="story-illustration" data-scene-slot="scene_8"></div>
+
+                <p>রামের জন্য ক্রমাগত কয়েক দিন দুঃখ করিয়া করিয়া সকলে একেবারে অবশ হইয়া পড়িয়াছিলেন; দশরথের মৃত্যুর সময় কেহই টের পান নাই। পরদিন দশরথকে জাগাইতে গিয়া সকলে দেখিলেন যে তিনি মরিয়া গিয়াছেন। তখন আবার কান্না আরম্ভ হইল।</p>
+
+                <p>এইরূপে দুঃখের উপর আবার দুঃখ আসিয়া সকলকে যে কীরূপ অস্থির করিয়াছিল, তাহা কি বলিব! এদিকে ভরত শত্রুঘ্নও বাড়ি নাই; তাঁহারা না আসিলে দশরথকে পোড়ানোও যাইতেছে না। সুতরাং তাড়াতাড়ি ভরত শত্রুঘ্নকে আনিতে লোক গেল। আর যতদিন তাঁহারা না আসেন, ততদিনের জন্য দশরথকে তৈলের কড়ার ভিতরে রাখিয়া সকলে তাঁহাদের পথ চাহিয়া রহিলেন।</p>
+
+                <p>ভরত মামার বাড়িতে সুখেই ছিলেন। এ সকল বিপদের কথা তিনি কিছুই জানিতে পারেন নাই। ইহার মধ্যে তিনি একদিন স্বপ্নে দেখিলেন যে, রাজা দশরথ অত্যন্ত ময়লা হইয়া গিয়াছেন আর একটা পাহাড় হইতে পড়িয়া যাইতেছেন। পাহাড়ের নিচে তৈল ছিল, তিনি সেই তৈলে ডুবিয়া গেলেন। তারপর গাধার গাড়িতে চড়িয়া তিনি দক্ষিণ দিকে যাইতে লাগিলেন।</p>
+
+                <p>এইরূপ স্বপ্ন দেখিয়া ভরতের মন বড়ই খারাপ হইয়া গেল। এমন সময়ে অযোধ্যা হইতে লোক আসিয়া বলিল, “রাজকুমার, আপনি শীঘ্র অযোধ্যায় চলুন। সেখানে এমন কিছু হইয়াছে যে, আপনার দেরি হইলে ক্ষতি হইতে পারে।”</p>
+
+                <p>এইসকল শুনিয়া ভরত তাড়াতাড়ি অযোধ্যায় চলিয়া আসিলেন। অযোধ্যায় আসিয়া দেখেন যে, তাহার আর আগের মতন চেহারা নাই; রাস্তায় লোকজন চলিতেছে না, দোকানপাট বন্ধ আর সকলেরই মুখ অতিশয় মলিন। দশরথের ঘরে গিয়া দেখিলেন, তিনি সেখানে নাই। সুতরাং সেখান হইতে কৈকেয়ীর ঘরে গেলেন।</p>
+
+                <p>কৈকেয়ী হাসিভরা মুখে তাঁহাকে আশীর্বাদ করিয়া জিজ্ঞাসা করিলেন, “ভাল আছ তো? পথে কোন কষ্ট হয় নাই?”</p>
+
+                <p>ভরত বলিলেন, “আসিতে একটু পরিশ্রম হইয়াছে। কিন্তু মা, এত তাড়াতাড়ি কেন আমাকে ডাকিয়া আনিলে? বাবা কোথায়?”</p>
+
+                <p>কৈকেয়ী বলিলেন, “বাছা, তোমার বাবা মরিয়া গিয়াছেন।”</p>
+
+                <p>এ কথা শুনিয়া ভরত ‘হায় হায়’ করিতে করিতে অজ্ঞান হইয়া গেলেন। তাঁহার জ্ঞান হইলে পর কৈকেয়ী বলিলেন, “বাছা, তোমার বৃদ্ধি হইয়াছে, তুমি কেন এত অস্থির হইতেছ?”</p>
+
+                <p>ভরত বলিলেন, “হায়! বাবা আমাদিগকে ছাড়িয়া কোথায় গেলেন! মা বাবার কী অসুখ হইয়াছিল? মরিবার সময় তিনি কী বলিয়া গিয়াছেন?”</p>
+
+                <p>কৈকেয়ী বলিলেন, “বাবা, মরিবার সময় তোমার বাবা বলিয়াছেন, ‘হা রাম! হা সীতা! হা লক্ষ্মণ!’ আর বলিয়াছেন যে, যাহারা রামকে অযোধ্যায় ফিরিয়া আসিতে দেখিবে তাহারাই সুখী।”</p>
+
+                <p>এ কথা শুনিয়া ভরত বলিলেন, “মা, দাদা তবে এখন কোথায়?”</p>
+
+                <p>কৈকেয়ী বলিলেন, “তোমার দাদা সীতা আর লক্ষ্মণকে লইয়া বনে গিয়াছেন।”</p>
+
+                <p>ভরত আশ্চর্য হইয়া জিজ্ঞাসা করিলেন, “দাদা কী জন্য বনে গিয়াছেন?”</p>
+
+                <p>কৈকেয়ী বলিলেন, “তিনি কোন অন্যায় কাজ করেন নাই। আমিই রাজাকে বলিয়া তাঁহাকে বনে পাঠাইয়াছি। রাজা আমাকে দুটি বর দিতে চাহিয়াছিলেন। আমি এই দুই বর লইয়াছি যে, রাম বনে যাইবে, আর তুমি রাজা হইবে। এখন এ সব তোমার হইল, তুমি রাজা হইয়া সুখে থাক।”</p>
+
+                <p>ভরতকে সুখী করিবার জন্যই কৈকেয়ী এমন পাপ করিয়াছিলেন। কিন্তু ভরত যে রামকে কতদূর ভালবাসিতেন, তাহা তিনি জানিতেন না। তাঁহার কাজে সুখী হওয়া দূরে থাকুক, ভরত দুঃখে আর রাগে একেবারে অস্থির হইয়া উঠিলেন। তাঁহার এতই রাগ হইল যে, কৈকেয়ী তাঁহার মা না হইলে হয়তো তিনি তাঁহাকে মারিয়াই ফেলিতেন।</p>
+
+                <p>ভরত বলিলেন, “দাদা যদি তোমাকে এত মান্য না করিতেন, তাহা হইলে আমি তোমাকে এখনই তাড়াইয়া দিতাম। তুমি রাজার মেয়ে, আর তোমার এই কাজ! যাহা হউক, তুমি যাহা করিয়াছ তাহা আমি কখনই হইতে দিব না। আমি এখনই দাদাকে ফিরাইয়া আনিতে যাইতেছি। তোমার মতন দুষ্ট স্ত্রীলোক আর এই পৃথিবীতে নাই!”</p>
+
+                <p>তারপর ভরত সকলকে ডাকিয়া বলিলেন, “আমি কখনও রাজ্য চাহি না। দাদার রাজ্য আমি কেন লইব? আমি মামার বাড়ি গিয়াছিলাম, ইহার মধ্যে মা এত কাণ্ড করিয়া বসিয়াছেন, আমি ইহার কিছুই জানি না।” এই বলিয়া তিনি শত্রুঘ্নকে লইয়া কৌশল্যার সঙ্গে দেখা করিতে চলিলেন।</p>
+
+                <p>কৌশল্যাও ভরতের গলা শুনিতে পাইয়া তাঁহার নিকটেই আসিতেছিলেন। পথে দুইজনের দেখা হইল। ভরতকে দেখিয়া কৌশল্যা বলিলেন, “বাবা, এখন তুমি তো রাজ্য পাইয়াছ, তুমি সুখে থাক। আর এই দুঃখিনীকে বনে রামের নিকট পাঠাইয়া দাও।”</p>
+
+                <p>এই কথায় ভরত কৌশল্যার পা জড়াইয়া কাঁদিতে কাঁদিতে অজ্ঞান হইয়া গেলেন। তখন কৌশল্যাও তাঁহাকে কোলে লইয়া কাঁদিতে লাগিলেন। তিনি বুঝিতে পারিলেন যে ভরতের কোন দোষ নাই।</p>
+
+                <p>দশরথ তখনও সেই কড়ার মধ্যে তৈলের ভিতরে আছেন। তাঁহাকে পোড়াইতে আর বিলম্ব করা যায় না। সুতরাং, পরদিন বশিষ্ঠ অনেক কষ্টে ভরতকে একটু শান্ত করিয়া সেই কাজের চেষ্টা দেখিতে লাগিলেন। ক্রমে দশরথকে পোড়ানো আর তাঁহার শ্রাদ্ধাদি সকলই হইয়া গেল।</p>
+
+                <p>ইহার পর একদিন ভরত আর শত্রুঘ্ন কথাবার্তা বলিতেছেন, এমন সময় কুঁজী ভারী সাজ-গোজ করিয়া সখীদের সহিত সেখানে আসিয়া উপস্থিত। গহনা পরিয়া, চন্দন মাখিয়া, তাহার মুখে হাসি আর ধরে না! বোধহয় মনে ভাবিয়াছিল যে খুব বড়রকমের একটা কিছু পুরস্কার পাইবে। পুরস্কারটি কী হইল, বলি শুন।</p>
+
+                <p>যেই কুঁজী সেখানে আসিল, অমনি ভরত তাহাকে ধরিয়া শত্রুঘ্নের হাতে দিয়া বলিলেন, “এই হতভাগীই সকল অনিষ্টের গোড়া! এখন ইহাকে যাহা করিতে হয় কর।” শত্রুঘ্নও পাপিষ্ঠাকে মাটিতে আছড়াইয়া ফেলিয়া বেশ ভালমতনই তাহাকে পুরস্কার দিতে আরম্ভ করিলেন।</p>
+
+                <p>তখন ভরত বলিলেন, “ভাই, ওটাকে মারিয়া ফেলিও না। স্ত্রীলোককে মারিয়াছ শুনিলে দাদা রাগ করিবেন।”</p>
+
+                <p>সুতরাং, শত্রুঘ্ন কুঁজীকে ছাড়িয়া দিলেন।</p>
+
+                <!-- SCENE 9: BHARATA'S ANGER & JOURNEY TO CHITRAKOOT -->
+                <div class="story-illustration" data-scene-slot="scene_9"></div>
+
+                <p>এইরূপ করিয়া দশরথের মৃত্যুর পর তের দিন গেল। তখন একজন রাজা না হইলে কাজই চলিতেছে না। সুতরাং, সকলেরই ইচ্ছা এখন ভরত রাজা হন। কিন্তু ভরত বলিলেন, “চল, দাদাকে লইয়া আসি। দাদাই রাজা হইবেন আর আমি চৌদ্দ বৎসর বনে গিয়া থাকিব।”</p>
+
+                <p>তখন সকলে মিলিয়া মহা আনন্দে ভরত শত্রুঘ্নের সঙ্গে রামকে ফিরাইয়া আনিতে চলিল। কৌশল্যা, কৈকেয়ী, সুমিত্রা হইতে আরম্ভ করিয়া, মন্ত্রী, পুরোহিত, চাকর বাকর, সিপাহী সৈন্য, সকলেই চলিল। অযোধ্যার লোক কেহই পড়িয়া থাকিল না। রথে চড়িয়া, হাতি চড়িয়া, ঘোড়া গাধা উটে চড়িয়া, না হয় হাঁটিয়া, যে যেমন করিয়া পারিয়াছে সেইরূপ করিয়াই চলিয়াছে। এক লক্ষ ঘোড়সোয়ার, নয় হাজার হাতি, ষাট হাজার রথ, তাহা ছাড়া সিপাহী সান্ত্রী আর লোকজন যে কত, তাহার ঠিকানা নাই। এমনি করিয়া তাহারা রামকে আনিতে চলিল।</p>
+
+                <p>তাহারা যখন গুহের দেশে আসিল, তখন গুহ এত সৈন্য আর লোকজন দেখিয়া প্রথমে একটু ভয় পাইলেন। তাই তিনি তাঁহার নিজের লোকদিগকে ডাকিয়া বলিলেন, “ভরত কি রামের অনিষ্ট করিতে আসিয়াছেন? আমি থাকিতে তিনি তাহা পারিবেন না! চল, আমরা তাঁহার পথ আটকাই।”</p>
+
+                <p>ইহার পর যখন গুহ ভরতের কাছে শুনিতে পাইলেন যে ভরত রামকে ফিরাইয়া আনিতে যাইতেছেন, তখন তাঁহার মনে খুবই সুখ হইল। আর, গুহকে পাইয়া সকলে রাম লক্ষ্মণ আর সীতার সংবাদ শুনিবার জন্য তাঁহাকে ঘিরিয়া ধরিল। বনে যাইবার সময় গুহের দেশে আসিয়া তাঁহারা কোথায় ছিলেন, কী খাইয়াছিলেন, কী কথাবার্তা বলিয়াছিলেন, কোন কথাই না শুনিয়া তাহারা ছাড়িল না। রাম সীতা কুশ বিছাইয়া কোন গাছতলায় ঘুমাইয়াছিলেন, সেই গাছতলায় সেই কুশ তখনও রহিয়াছে। গুহ সকলকে তাহাও দেখাইলেন।</p>
+
+                <p>পরদিন গুহের লোকেরা পাঁচশত নৌকা আনিয়া ভরতকে গঙ্গা পার করিয়া দিল। গুহ নিজে ভরতের সঙ্গে চলিলেন। গঙ্গা পার হইয়া ভরদ্বাজের আশ্রমে পৌঁছিতে তাঁহাদের অধিক দিন লাগিল না। ভরত রামকে আনিতে যাইতেছেন শুনিয়া ভরদ্বাজ মুনি যে কতদূর সন্তুষ্ট হইলেন, তাহা আর কী বলিব! ভরতকে তিনি বলিলেন, “তোমরা যমুনা নদীর দক্ষিণ ধার দিয়া খানিক দূরে যাও। তারপর বাম দিকে যে দক্ষিণমুখো পথ গিয়াছে, সেই পথে গেলে রামের সন্ধান পাইবে।”</p>
+
+                <p>সেই পথে অনেক দূর চলিয়া শেষে তাঁহাদের মনে হইল যে হয়তো রাম আর বেশী দূরে নাই। তখন দুই-এক জন লোক বনের ভিতরে ঢুকিয়া দেখিল, এক জায়গায় ধোঁয়া উঠিতেছে। তাহাতে নিশ্চয় বুঝা গেল যে, সেই বনেই রাম আছেন। তখন ভরত সঙ্গের লোকদিগকে সেখানে দাঁড়াইতে বলিয়া নিজেই তাঁহাদিগকে খুঁজিতে চলিলেন।</p>
+
+                <p>এদিকে ভরতের লোকজন অনেক দূরে থাকিতেই রাম লক্ষ্মণ তাহাদের কলরব শুনিতে পান, এবং উহা কিসের কলরব তাহা জানিবার জন্য লক্ষ্মণ একটা শালগাছে গিয়া উঠেন। সেখান হইতে চারিদিক দেখিয়া তিনি রামকে বলিলেন, “দাদা, শীঘ্র আগুন নিবাইয়া ফেল, আর বর্ম পরিয়া তীর ধনুক লইয়া প্রস্তুত হও! ভরত আমাদিগকে মারিয়া ফেলিতে আসিয়াছে। আজ ভরতকে আর তাহার সকল সৈন্যকে মারিব, তবে ছাড়িব!”</p>
+
+                <p>এ কথায় রাম বলিলেন, “ভাই, ভরত কি কখনও তোমার অনিষ্ট করিয়াছে? তবে কেন তাহাকে সন্দেহ করিতেছ?”</p>
+
+                <p>ইহাতে লক্ষ্মণ লজ্জিত হইয়া গাছ হইতে নামিয়া আসিলেন।</p>
+
+                <p>এদিকে ভরত খুঁজিতে খুঁজিতে ক্রমে রামের ঘরের কাছে আসিয়া উপস্থিত। লতাপাতার ঘরখানি, তাহার ভিতরে রামের ধনুক দেখা যাইতেছে। আরও কাছে আসিলে দেখিলেন, রাম ঘরের ভিতর চামড়ার আসনে বসিয়া সীতা ও লক্ষ্মণের সহিত কথাবার্তা বলিতেছেন; পরনে গাছের ছাল, মাথায় জটা। তাহা দেখিয়া ভরতের মনে কী কষ্টই হইল! তিনি ছুটিয়া চলিলেন কিন্তু পৌঁছিবার আগেই পড়িয়া গেলেন। মুখ দিয়া কেবল ‘দাদা’ এই কথাটি বাহির হইল, আর কথা সরিল না। ততক্ষণে শত্রুঘ্নও কাঁদিতে কাঁদিতে আসিয়া রামের পায়ে পড়িলেন। তারপর চারি ভাই গলা জড়াইয়া কাঁদিতে লাগিলেন।</p>
+
+                <p>তাঁহারা একটু শান্ত হইলে পর রাম বলিলেন, “ভরত, বাবা এখন কোথায়? তুমি তাঁহাকে ছাড়িয়া কেন আসিলে?”</p>
+
+                <p>ভরত বলিলেন, “দাদা, বাবা তোমার জন্য দুঃখ করিতে করিতে স্বর্গে চলিয়া গিয়াছেন। এখন আমরা তোমাকে লইতে আসিয়াছি। তোমার পায়ে পড়ি দাদা, চল!” এই বলিয়া ভরত রামের পা জড়াইয়া ধরিলেন।</p>
+
+                <p>দশরথের মৃত্যুসংবাদে রাম কাঁদিতে কাঁদিতে ভরতকে বুকে টানিয়া লইয়া বলিলেন, “ভাই, বাবা যাহা বলিয়া গিয়াছেন, তাহা আমারও করা উচিত, তোমারও করা উচিত। আমাকে যখন বনে পাঠাইয়াছেন, তখন আমি অযোধ্যায় কী করিয়া যাইব? আর, তোমাকে যখন তিনি রাজা হইতে বলিয়া গিয়াছেন, তখন তুমিই বা কী করিয়া সে কথা অমান্য করিবে?”</p>
+
+                <p>তারপর দশরথের তর্পণ করিবার জন্য রাম মন্দাকিনী নদীর ধারে আসিলেন। তর্পণ শেষ হইলে আবার কান্না আরম্ভ হইল। সেই কান্নার শব্দে ভরতের সঙ্গের লোকেরা আর দূরে বসিয়া থাকিতে পারিল না।</p>
+
+                <p>ততক্ষণে বেলা প্রায় শেষ হইয়াছিল। যাহা কিছু বেলা ছিল, তাহাও সকলের দেখাশুনা, প্রণাম, আশীর্বাদ ইত্যাদিতে কাটিয়া গেল। তারপর রাত্রি কেমন করিয়া কাটিল, তাহার কথা আর বেশী বলিয়া কী ফল? এত দুঃখ যাহাদের, তাহারা সে রাত্রি কেমন দুঃখে কাটাইয়াছিল, তাহা তোমরা নিশ্চয় বুঝিতে পারিতেছ।</p>
+
+                <p>পরদিন রামকে অযোধ্যায় লইয়া যাইবার জন্য অনেক চেষ্টা হইল। তাঁহাকে তো এ কথা বুঝাইয়া দেওয়া চাই যে, বনে যাওয়া উচিত নহে, অযোধ্যায় ফিরিয়া যাওয়াই ভাল; নহিলে তিনি যাইবেন কেন? ভরত অনেক মিনতি করিয়াছিলেন বটে, বশিষ্ঠও নানারূপ মিষ্ট উপদেশ দিয়াছিলেন। জাবালি নামক আর একজন পুরোহিত রামের সহিত রীতিমতন তর্কই জুড়িয়াছিলেন। কিন্তু শেষে সকলকেই তাঁহার নিকট হার মানিতে হইল।</p>
+
+                <p>তখন ভরত বলিলেন, “দাদা, যদি নিতান্তই না যাইবে, তবে তোমার পায়ের খড়ম দু-খানি আমাকে খুলিয়া দাও। এখন হইতে এই খড়মই আমাদের রাজা। আমরা ইহার চাকর। তোমার এই খড়ম লইয়া চৌদ্দ বৎসর তোমার মতন গাছের ছাল পরিয়া, ফলমূল খাইয়া, অযোধ্যার বাহিরে তোমার জন্য অপেক্ষা করিব। তাহার পরের বৎসরের প্রথম দিনে যদি তুমি ফিরিয়া না আইস, তবে আগুনে পুড়িয়া মরিব।”</p>
+
+                <p>রাম ভরতকে খড়ম দিয়া বলিলেন, “সে সময়ে আমরা অবশ্য ফিরিব। ভাই, আমার মাকে দেখিও।” এই বলিয়া রাম ভরতকে বিদায় দিলেন।</p>
+
+                <!-- SCENE 10: BHARATA RECEIVING RAMA'S PADUKA -->
+                <div class="story-illustration" data-scene-slot="scene_10"></div>
+
+                <p>তারপর ভরত সেই খড়মকে হাতির উপর চড়াইয়া অযোধ্যায় লইয়া আসিলেন। সেখানে রানীদিগকে রাখিয়া তিনি মন্ত্রী আর পুরোহিতদিগকে বলিলেন, “দাদা যতদিন না আসেন, ততদিন আর অযোধ্যায় থাকিতে পারিব না। চলুন আমরা নন্দীগ্রামে যাই।”</p>
+
+                <p>নন্দীগ্রাম অযোধ্যার কাছেই। ভরত সেখানে গিয়া রামের খড়মকে সিংহাসনের উপর রাখিলেন। নিজে গাছের ছাল পরিয়া সেই খড়মের উপর ছাতা ধরিতেন, চামরের বাতাস করিতেন। রাজ্যের কোন কাজ আরম্ভ হইলে আগে খড়মের কাছে না বলিয়া কিছুই করিতেন না।</p>
+
+                <p>ভরত চলিয়া আসিলে পর রামের আর চিত্রকূটের কাছে থাকিতে ইচ্ছা হইল না। তাই তিনি সীতা আর লক্ষ্মণকে লইয়া সেখান হইতে অত্রি মুনির আশ্রমে চলিয়া গেলেন।</p>
+
+                <p>অত্রি আর তাঁহার স্ত্রী অনসূয়া দেবীর গুণের কথা কী বলিব! এমন ধার্মিক লোক অতি অল্পই দেখা যায়। তাঁহারা যে কত কাল যাবৎ তপস্যা করিতেছেন তাহা কেহ জানে না। সীতাকে অনসূয়া দেবীর এতই ভাল লাগিল যে, তিনি তাঁহাকে বর দিবার জন্য ব্যস্ত হইয়া উঠিলেন। সীতা বলিলেন, “মা, আপনি যে সন্তুষ্ট হইয়াছেন, ইহাই আমার পরম সৌভাগ্য। ইহার পর আবার বর লইয়া কী হইবে?”</p>
+
+                <p>কিন্তু অনসূয়া কি তাহাতে ভোলেন? আর কিছু না হউক, একখানি পোশাক, কতকগুলি অলঙ্কার, একছড়া মালা, আর গায়ে মাখিবার খানিকটা অঙ্গরাগ তিনি সীতাকে না দিয়া ছাড়িলেনই না। এই সকল জিনিস খুব সুন্দর ছিল আর ইহাদের আশ্চর্য গুণ এই ছিল যে, ইহারা কোন কালেও ময়লা হইত না।</p>
+
+                <p>এইরূপ আদর যত্নে অত্রি মুনির আশ্রমে এক রাত্রি থাকিয়া পরদিন সীতা ও লক্ষ্মণের সঙ্গে রাম দণ্ডক বনে চলিয়া গেলেন।</p>
+            </div>
+        </article>
+
+        <!-- PREVIOUS & NEXT CHAPTER NAVIGATION -->
+        <nav class="hide-in-fullscreen flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-10">
+            <!-- Previous Button -->
+            <a href="1.html" class="flex-1 theme-card border rounded-2xl p-4 shadow-xs hover:shadow-md hover:border-amber-500/50 transition flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center shrink-0 group-hover:-translate-x-1 transition-transform">
+                    <i class="fa-solid fa-arrow-left theme-brand"></i>
+                </div>
+                <div>
+                    <span class="text-xs theme-text-muted block">পূর্ববর্তী খণ্ড</span>
+                    <span class="font-serif font-bold text-base sm:text-lg">১ম খণ্ড: আদিকাণ্ড</span>
+                </div>
+            </a>
+
+            <!-- Next Button -->
+            <a href="3.html" class="flex-1 theme-btn-brand rounded-2xl p-4 shadow-md hover:shadow-lg transition flex items-center justify-between gap-3 group">
+                <div class="text-left">
+                    <span class="text-xs text-amber-100 block">পরবর্তী খণ্ড পড়ুন</span>
+                    <span class="font-serif font-bold text-base sm:text-lg">৩য় খণ্ড: আরণ্যকাণ্ড</span>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+                    <i class="fa-solid fa-arrow-right text-white"></i>
+                </div>
+            </a>
+        </nav>
+
+        <!-- BOTTOM CREATOR BADGE & QR CODE -->
+        <footer class="hide-in-fullscreen">
+            <div class="theme-card border rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="w-12 h-12 rounded-2xl theme-btn-brand flex items-center justify-center shrink-0 shadow-xs">
+                        <i class="fa-solid fa-user-pen text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs theme-text-muted uppercase tracking-wider font-semibold">রামায়ণ কথামৃত • ডিজিটাল আর্কাইভ</p>
+                        <h4 class="font-bold text-base sm:text-lg mt-0.5">Prepared by: <span class="theme-brand">Emam Mehedi</span></h4>
+                        <p class="text-xs theme-text-muted mt-0.5">মূল রচনা: উপেন্দ্রকিশোর রায়চৌধুরী (প্রথম প্রকাশ: ১৯৬৫)</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 theme-accent px-4 py-2.5 rounded-xl border">
+                    <div class="text-right">
+                        <p class="text-xs font-bold">আরও জানতে</p>
+                        <p class="text-[11px] theme-text-muted">QR কোড স্ক্যান করুন</p>
+                    </div>
+                    <img src="https://classcaddy.netlify.app/qr.fb.png" alt="Creator QR Code" onerror="this.src='https://placehold.co/80x80/b45309/ffffff?text=QR'" class="w-14 h-14 rounded-lg border bg-white p-0.5 object-contain shadow-xs">
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- JavaScript Application Logic, Smart Image Engine & Data Arrays -->
+    <script>
+        // ==========================================
+        // 1. MULTI-TIERED WIKIMEDIA IMAGE ENGINE
+        // ==========================================
+        const storyScenesData = {
+            hero: {
+                queries: ["Bharata Rama Chitrakoot sandals", "Bharata meeting Rama Chitrakoot painting", "Rama Paduka Bharata Ramayana"],
+                caption: "“এখন হইতে এই খড়মই আমাদের রাজা” — চিত্রকূটে ভরত কর্তৃক শ্রীরামের পাদুকা গ্রহণ",
+                tag: "মূল দৃশ্য"
+            },
+            scene_1: {
+                queries: ["Ayodhya celebration Rama coronation", "King Dasharatha court Ayodhya", "Dasharatha Ramayana painting"],
+                caption: "শ্রীরামচন্দ্র যুবরাজ হইবেন শুনিয়া অযোধ্যা নগরীতে প্রজাদের বিপুল আনন্দ ও উৎসব",
+                tag: "দৃশ্য ১ • অযোধ্যার আনন্দ"
+            },
+            scene_2: {
+                queries: ["Manthara Kaikeyi Ramayana painting", "Kaikeyi Manthara palace", "Manthara Ramayana"],
+                caption: "কুঁজী মন্থরার কুমন্ত্রণায় রানী কৈকেয়ীর চিত্তপরিবর্তন ও কোপভবনে প্রবেশ",
+                tag: "দৃশ্য ২ • মন্থরার কুমন্ত্রণা"
+            },
+            scene_3: {
+                queries: ["Dasharatha Kaikeyi two boons Ramayana", "Kaikeyi Dasharatha painting", "Dasharatha grief Ramayana"],
+                caption: "কৈকেয়ীর নিকট প্রতিজ্ঞাবদ্ধ মহারাজ দশরথের অসহায় আর্তনাদ ও শোক",
+                tag: "দৃশ্য ৩ • কৈকেয়ীর দুই বর"
+            },
+            scene_4: {
+                queries: ["Rama taking leave Kaushalya Ramayana", "Rama Kaushalya exile painting", "Kaushalya Rama Ramayana"],
+                caption: "চৌদ্দ বৎসর বনবাসে যাইবার পূর্বে জননী কৌশল্যার নিকট শ্রীরামের বিদায় গ্রহণ",
+                tag: "দৃশ্য ৪ • মাতা কৌশল্যার বিদায়"
+            },
+            scene_5: {
+                queries: ["Rama Sita Lakshmana leaving Ayodhya chariot", "Rama exile Sumantra chariot", "Rama Lakshmana Sita forest departure"],
+                caption: "সারথি সুমন্ত্রের রথে চড়িয়া অযোধ্যা ছাড়িয়া বনবাসের পথে রাম, সীতা ও লক্ষ্মণ",
+                tag: "দৃশ্য ৫ • বনবাস যাত্রা"
+            },
+            scene_6: {
+                queries: ["Rama Sita Lakshmana crossing Ganga boat", "Kevat Guha Rama boat Ramayana", "Rama crossing Ganges painting"],
+                caption: "শৃঙ্গবেরপুরে নিষাদরাজ গুহের নৌকায় চড়িয়া গঙ্গানদী পার হইতেছেন রাম, সীতা ও লক্ষ্মণ",
+                tag: "দৃশ্য ৬ • গঙ্গা পারাপার"
+            },
+            scene_7: {
+                queries: ["Rama Sita Lakshmana Chitrakoot hermitage", "Rama hut Chitrakoot Mandakini", "Panchavati Chitrakoot Ramayana"],
+                caption: "মন্দাকিনী নদীর তীরে চিত্রকূট পর্বতে লতাপাতার পর্ণকুটীরে রাম, সীতা ও লক্ষ্মণ",
+                tag: "দৃশ্য ৭ • চিত্রকূট আশ্রম"
+            },
+            scene_8: {
+                queries: ["Death of King Dasharatha Ramayana", "Dasharatha death grief Kaushalya", "Dasharatha Ramayana"],
+                caption: "পুত্রশোকে কাতর মহারাজ দশরথের অন্তিম শয়ন ও মহাপ্রয়াণ",
+                tag: "দৃশ্য ৮ • দশরথের মহাপ্রয়াণ"
+            },
+            scene_9: {
+                queries: ["Bharata army going to Chitrakoot", "Bharata journey forest Ramayana", "Bharata Ramayana painting"],
+                caption: "দাদা শ্রীরামকে অযোধ্যায় ফিরাইয়া আনিতে সসৈন্যে চিত্রকূটের পথে ভরতের যাত্রা",
+                tag: "দৃশ্য ৯ • ভরতের চিত্রকূট যাত্রা"
+            },
+            scene_10: {
+                queries: ["Bharata worshipping Rama sandals Nandigram", "Bharata Paduka throne Ramayana", "Rama sandals Bharata"],
+                caption: "শ্রীরামের পাদুকা মাথায় করিয়া নন্দীগ্রামে সিংহাসনে স্থাপন ও রাজ্যশাসন",
+                tag: "দৃশ্য ১০ • পাদুকা রাজত্ব"
+            }
+        };
+
+        // Fallback SVG Art Generator (Guaranteed visual rendering if network blocks external APIs)
+        function createArtisticFallbackSVG(title, tag) {
+            const safeTitle = title.replace(/[<>&"']/g, '');
+            const safeTag = tag.replace(/[<>&"']/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
+                <defs>
+                    <linearGradient id="g2" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#451a03"/>
+                        <stop offset="50%" stop-color="#78350f"/>
+                        <stop offset="100%" stop-color="#b45309"/>
+                    </linearGradient>
+                    <pattern id="p2" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <circle cx="20" cy="20" r="1.5" fill="#fbbf24" fill-opacity="0.25"/>
+                    </pattern>
+                </defs>
+                <rect width="800" height="400" fill="url(#g2)"/>
+                <rect width="800" height="400" fill="url(#p2)"/>
+                <circle cx="400" cy="150" r="70" fill="none" stroke="#fbbf24" stroke-width="2" stroke-opacity="0.5"/>
+                <circle cx="400" cy="150" r="55" fill="#fef3c7" fill-opacity="0.1"/>
+                <path d="M360 165 Q400 120 440 165 M375 175 L425 175 M400 115 L400 185" stroke="#fcd34d" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <text x="400" y="255" text-anchor="middle" fill="#fcd34d" font-family="sans-serif" font-size="15" font-weight="bold">${safeTag}</text>
+                <text x="400" y="290" text-anchor="middle" fill="#ffffff" font-family="serif" font-size="19" font-weight="bold">${safeTitle}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        // Smart Wikimedia Commons & Wikipedia API Image Fetcher with Caching
+        const usedImageUrls = new Set();
+
+        async function fetchWikimediaImage(queries) {
+            for (const query of queries) {
+                const cacheKey = `ramayana_ch2_img_${query}`;
+                const cached = sessionStorage.getItem(cacheKey);
+                if (cached && !usedImageUrls.has(cached)) {
+                    usedImageUrls.add(cached);
+                    return cached;
+                }
+
+                try {
+                    const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query + ' painting OR illustration OR Ramayana')}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*`;
+                    const response = await fetch(apiUrl);
+                    const data = await response.json();
+
+                    if (data.query && data.query.pages) {
+                        const pages = Object.values(data.query.pages);
+                        for (const page of pages) {
+                            if (page.imageinfo && page.imageinfo[0]) {
+                                const info = page.imageinfo[0];
+                                const url = info.thumburl || info.url;
+                                if (url && (info.mime === 'image/jpeg' || info.mime === 'image/png' || info.mime === 'image/webp') && !usedImageUrls.has(url)) {
+                                    usedImageUrls.add(url);
+                                    sessionStorage.setItem(cacheKey, url);
+                                    return url;
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    // Continue to next fallback query
+                }
+            }
+            return null;
+        }
+
+        // Build Inline Story Illustration Containers & Hydrate Images
+        async function initStoryImageEngine() {
+            const slots = document.querySelectorAll('[data-scene-slot]');
+            slots.forEach(slot => {
+                const sceneId = slot.getAttribute('data-scene-slot');
+                const scene = storyScenesData[sceneId];
+                if (!scene) return;
+
+                slot.innerHTML = `
+                    <figure class="theme-card border rounded-2xl overflow-hidden shadow-md my-6">
+                        <div class="relative aspect-video sm:aspect-[16/9] w-full overflow-hidden bg-amber-950/90 flex items-center justify-center">
+                            <img 
+                                data-scene-id="${sceneId}" 
+                                alt="${scene.caption}" 
+                                loading="lazy"
+                                class="story-engine-img w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
+                            >
+                            <div class="absolute top-3 left-3">
+                                <span class="px-3 py-1 rounded-full bg-black/65 backdrop-blur-xs text-amber-300 text-xs font-sans font-semibold border border-amber-500/30">
+                                    <i class="fa-solid fa-image mr-1"></i> ${scene.tag}
+                                </span>
+                            </div>
+                        </div>
+                        <figcaption class="p-3.5 sm:p-4 theme-accent border-t flex items-center justify-between gap-3 font-sans text-xs sm:text-sm">
+                            <span class="font-medium leading-snug"><i class="fa-solid fa-quote-left theme-brand mr-1.5 opacity-75"></i>${scene.caption}</span>
+                            <span class="text-[11px] theme-text-muted shrink-0 hidden sm:inline">চিত্রাঙ্কন • অযোধ্যাকাণ্ড</span>
+                        </figcaption>
+                    </figure>
+                `;
+            });
+
+            const allImages = document.querySelectorAll('.story-engine-img');
+            for (const imgEl of allImages) {
+                const sceneId = imgEl.getAttribute('data-scene-id');
+                const scene = storyScenesData[sceneId];
+                if (!scene) continue;
+
+                const fallbackUrl = createArtisticFallbackSVG(scene.caption, scene.tag);
+                imgEl.src = fallbackUrl;
+                imgEl.onerror = () => { imgEl.src = fallbackUrl; };
+
+                fetchWikimediaImage(scene.queries).then(realUrl => {
+                    if (realUrl) {
+                        const tester = new Image();
+                        tester.onload = () => { imgEl.src = realUrl; };
+                        tester.src = realUrl;
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. JS ARRAY FOR 7 CHAPTERS (SIDEBAR)
+        // ==========================================
+        const chapters = [
+            {
+                id: 1,
+                title: "১ম খণ্ড: আদিকাণ্ড",
+                subtitle: "রামের জন্ম, তাড়কা বধ ও সীতাবিবাহ",
+                file: "1.html",
+                pages: "পৃষ্ঠা ১ - ১১",
+                icon: "fa-crown"
+            },
+            {
+                id: 2,
+                title: "২য় খণ্ড: অযোধ্যাকাণ্ড",
+                subtitle: "রামের বনবাস ও ভরতের পাদুকা গ্রহণ",
+                file: "2.html",
+                pages: "পৃষ্ঠা ১২ - ৩২",
+                icon: "fa-shoe-prints"
+            },
+            {
+                id: 3,
+                title: "৩য় খণ্ড: আরণ্যকাণ্ড",
+                subtitle: "পঞ্চবটী বাস, সোনার হরিণ ও সীতাহরণ",
+                file: "3.html",
+                pages: "পৃষ্ঠা ৩৩ - ৪৬",
+                icon: "fa-tree"
+            },
+            {
+                id: 4,
+                title: "৪র্থ খণ্ড: কিষ্কিন্ধ্যাকাণ্ড",
+                subtitle: "সুগ্রীবের মিত্রতা, বালী বধ ও সীতা অন্বেষণ",
+                file: "4.html",
+                pages: "পৃষ্ঠা ৪৭ - ৫৮",
+                icon: "fa-mountain"
+            },
+            {
+                id: 5,
+                title: "৫ম খণ্ড: সুন্দরকাণ্ড",
+                subtitle: "সমুদ্র লঙ্ঘন, সীতা দর্শন ও লঙ্কাদহন",
+                file: "5.html",
+                pages: "পৃষ্ঠা ৫৯ - ৭৩",
+                icon: "fa-fire"
+            },
+            {
+                id: 6,
+                title: "৬ষ্ঠ খণ্ড: লঙ্কাকাণ্ড (১ম পর্ব)",
+                subtitle: "সেতুবন্ধন, যুদ্ধারম্ভ ও কুম্ভকর্ণ বধ",
+                file: "6.html",
+                pages: "পৃষ্ঠা ৭৪ - ৯১",
+                icon: "fa-shield-halved"
+            },
+            {
+                id: 7,
+                title: "৭ম খণ্ড: লঙ্কাকাণ্ড (শেষ পর্ব)",
+                subtitle: "ইন্দ্রজিৎ ও রাবণ বধ, অযোধ্যায় অভিষেক",
+                file: "7.html",
+                pages: "পৃষ্ঠা ৯২ - ১০৫",
+                icon: "fa-trophy"
+            }
+        ];
+
+        // 3. JS Array for Ayodhyakanda Character & Event Cards
+        const ayodhyakandaHighlights = [
+            {
+                title: "মন্থরা ও কৈকেয়ী",
+                role: "কুটিল মন্ত্রণা ও দুই বর",
+                desc: "কুঁজী দাসী মন্থরার প্ররোচনায় রানী কৈকেয়ী দশরথের নিকট রামের চৌদ্দ বৎসর বনবাস ও ভরতের রাজত্ব প্রার্থনা করেন।",
+                icon: "fa-masks-theater"
+            },
+            {
+                title: "পিতৃসত্য পালন",
+                role: "শ্রীরামের আদর্শ",
+                desc: "সিংহাসন ত্যাগ করিয়া পিতার সত্য রক্ষার্থে হাসিমুখে গাছের ছাল পরিয়া দণ্ডকবনে যাত্রা করেন শ্রীরামচন্দ্র।",
+                icon: "fa-hand-holding-heart"
+            },
+            {
+                title: "সীতা ও লক্ষ্মণের ত্যাগ",
+                role: "অটুট সহধর্ম ও ভ্রাতৃপ্রেম",
+                desc: "রাজসুখ ত্যাগ করিয়া দেবী সীতা ও বীর লক্ষ্মণ রামের ছায়াসঙ্গী হইয়া দুর্গম অরণ্যে গমন করেন।",
+                icon: "fa-people-group"
+            },
+            {
+                title: "নিষাদরাজ গুহ",
+                role: "শৃঙ্গবেরপুরের বন্ধু",
+                desc: "গঙ্গাতীরে পরম ভক্তিভরে রামকে অভ্যর্থনা জানান এবং নৌকায় করিয়া গঙ্গা পার করিয়া দেন।",
+                icon: "fa-sailboat"
+            },
+            {
+                title: "দশরথের মহাপ্রয়াণ",
+                role: "অন্ধ মুনির অভিশাপ",
+                desc: "রামের বিরহে শোকাতুর মহারাজ দশরথ পূর্বজন্মের অন্ধ মুনির অভিশাপ স্মরণ করিয়া প্রাণত্যাগ করেন।",
+                icon: "fa-heart-crack"
+            },
+            {
+                title: "ভরতের ভ্রাতৃভক্তি",
+                role: "পাদুকা সিংহাসন",
+                desc: "মায়ের অন্যায় রাজ্যদান প্রত্যাখ্যান করিয়া ভরত চিত্রকূট হইতে রামের খড়ম আনিয়া নন্দীগ্রামে রাজ্য পরিচালনা করেন।",
+                icon: "fa-shoe-prints"
+            }
+        ];
+
+        const CURRENT_CHAPTER_ID = 2;
+
+        // Render Sidebar Index
+        function renderSidebar() {
+            const container = document.getElementById('chapter-list-container');
+            container.innerHTML = chapters.map(ch => {
+                const isActive = ch.id === CURRENT_CHAPTER_ID;
+                return `
+                    <a href="${ch.file}" class="block p-3.5 rounded-xl border transition-all ${
+                        isActive 
+                        ? 'theme-btn-brand border-transparent shadow-md' 
+                        : 'theme-card hover:border-amber-500/50'
+                    }">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                isActive ? 'bg-white/20 text-white' : 'theme-accent theme-brand'
+                            }">
+                                <i class="fa-solid ${ch.icon}"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="font-serif font-bold text-sm truncate">${ch.title}</span>
+                                </div>
+                                <p class="text-xs mt-0.5 line-clamp-1 ${isActive ? 'text-amber-100' : 'theme-text-muted'}">${ch.subtitle}</p>
+                                <span class="inline-block text-[10px] mt-1.5 px-2 py-0.5 rounded ${isActive ? 'bg-black/20 text-white' : 'theme-accent theme-text-muted'}">${ch.pages}</span>
+                            </div>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        // Render Character & Highlight Cards
+        function renderHighlightCards() {
+            const grid = document.getElementById('character-cards-grid');
+            if (!grid) return;
+            grid.innerHTML = ayodhyakandaHighlights.map(item => `
+                <div class="theme-card border rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow">
+                    <div class="flex items-center gap-3 mb-2.5">
+                        <div class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center theme-brand shrink-0">
+                            <i class="fa-solid ${item.icon}"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-serif font-bold text-base leading-tight">${item.title}</h3>
+                            <span class="text-xs theme-brand font-medium">${item.role}</span>
+                        </div>
+                    </div>
+                    <p class="text-xs sm:text-sm theme-text-muted leading-relaxed">${item.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // Sidebar Toggle Logic (Default Collapsed)
+        let isSidebarOpen = false;
+        function toggleSidebar() {
+            const drawer = document.getElementById('sidebar-drawer');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            isSidebarOpen = !isSidebarOpen;
+            
+            if (isSidebarOpen) {
+                drawer.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // Theme Switcher Logic
+        function setTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            localStorage.setItem('ramayana_theme', themeName);
+            
+            ['light', 'sepia', 'dark'].forEach(t => {
+                const topBtn = document.getElementById(`btn-theme-${t}`);
+                const fsBtn = document.getElementById(`fs-btn-theme-${t}`);
+                [topBtn, fsBtn].forEach(btn => {
+                    if (!btn) return;
+                    if (t === themeName) {
+                        btn.classList.add('bg-white', 'dark:bg-gray-800', 'shadow-xs', 'ring-1', 'ring-amber-500');
+                    } else {
+                        btn.classList.remove('bg-white', 'dark:bg-gray-800', 'shadow-xs', 'ring-1', 'ring-amber-500');
+                    }
+                });
+            });
+        }
+
+        // Font Size Control Logic
+        let currentFontScale = 100;
+        function changeFontSize(delta) {
+            currentFontScale = Math.min(150, Math.max(80, currentFontScale + (delta * 10)));
+            const storyBody = document.getElementById('story-text-body');
+            storyBody.style.fontSize = `${(1.18 * currentFontScale) / 100}rem`;
+            document.getElementById('font-size-label').innerText = `${currentFontScale}%`;
+            const fsLabel = document.getElementById('fs-font-label');
+            if (fsLabel) fsLabel.innerText = `${currentFontScale}%`;
+            localStorage.setItem('ramayana_font_scale', currentFontScale);
+        }
+
+        // Fullscreen Reading Mode Logic ('F' key or Button)
+        let isFullscreenMode = false;
+        function toggleFullscreen() {
+            isFullscreenMode = !isFullscreenMode;
+            const body = document.body;
+
+            if (isSidebarOpen) toggleSidebar();
+
+            if (isFullscreenMode) {
+                body.classList.add('fullscreen-reading');
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } else {
+                body.classList.remove('fullscreen-reading');
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+        }
+
+        // Keyboard Shortcut Listener ('F' key for Fullscreen, 'Escape' to close sidebar/fullscreen)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            
+            if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                toggleFullscreen();
+            } else if (e.key === 'Escape') {
+                if (isSidebarOpen) toggleSidebar();
+                if (isFullscreenMode) toggleFullscreen();
+            }
+        });
+
+        // Sync if user exits native browser fullscreen via Esc
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && isFullscreenMode) {
+                isFullscreenMode = false;
+                document.body.classList.remove('fullscreen-reading');
+            }
+        });
+
+        // Auto-hide Header on Scroll Down + Reading Progress Bar
+        let lastScrollY = window.scrollY;
+        window.addEventListener('scroll', () => {
+            const currentScrollY = window.scrollY;
+            const navbar = document.getElementById('top-navbar');
+
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = height > 0 ? (currentScrollY / height) * 100 : 0;
+            document.getElementById('reading-progress').style.width = scrolled + '%';
+
+            if (!isFullscreenMode && navbar) {
+                if (currentScrollY > lastScrollY && currentScrollY > 110) {
+                    navbar.classList.add('header-hidden');
+                } else {
+                    navbar.classList.remove('header-hidden');
+                }
+            }
+            lastScrollY = currentScrollY;
+        }, { passive: true });
+
+        // Initialize App on Load
+        window.onload = function() {
+            renderSidebar();
+            renderHighlightCards();
+            initStoryImageEngine();
+            
+            const savedTheme = localStorage.getItem('ramayana_theme') || 'light';
+            setTheme(savedTheme);
+
+            const savedFont = localStorage.getItem('ramayana_font_scale');
+            if (savedFont) {
+                currentFontScale = parseInt(savedFont);
+                changeFontSize(0);
+            }
+        };
+    </script>
+</body>
+</html>

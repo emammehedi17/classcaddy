@@ -1,0 +1,1381 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>রামায়ণ কথামৃত | ৫ম খণ্ড: সুন্দরকাণ্ড</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts for Bengali Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Noto Serif Bengali"', 'serif'],
+                        sans: ['"Hind Siliguri"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Theme Variables - Fiery Crimson & Gold Palette for Sundarakanda */
+        :root {
+            --bg-primary: #faf8f5;
+            --bg-secondary: #ffffff;
+            --bg-accent: #fdf2ee;
+            --text-primary: #1f2937;
+            --text-secondary: #4b5563;
+            --border-color: #f3d5c8;
+            --brand-color: #c2410c;
+            --brand-hover: #9a3412;
+        }
+
+        [data-theme="sepia"] {
+            --bg-primary: #f4ecd8;
+            --bg-secondary: #fbf5e6;
+            --bg-accent: #e8dcc0;
+            --text-primary: #3e2f1c;
+            --text-secondary: #5c472c;
+            --border-color: #d5c5a1;
+            --brand-color: #8c3b08;
+            --brand-hover: #6b2b04;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #111827;
+            --bg-secondary: #1f2937;
+            --bg-accent: #374151;
+            --text-primary: #f3f4f6;
+            --text-secondary: #d1d5db;
+            --border-color: #374151;
+            --brand-color: #fb923c;
+            --brand-hover: #f97316;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        .theme-card {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .theme-accent {
+            background-color: var(--bg-accent);
+            border-color: var(--border-color);
+        }
+
+        .theme-text-muted {
+            color: var(--text-secondary);
+        }
+
+        .theme-brand {
+            color: var(--brand-color);
+        }
+
+        .theme-btn-brand {
+            background-color: var(--brand-color);
+            color: #ffffff;
+        }
+        .theme-btn-brand:hover {
+            background-color: var(--brand-hover);
+        }
+
+        /* Story Reading Typography */
+        .story-content p {
+            margin-bottom: 1.35em;
+            line-height: 1.9;
+            text-align: justify;
+        }
+
+        .story-content p:first-of-type::first-letter {
+            font-size: 3.2em;
+            font-weight: 700;
+            float: left;
+            line-height: 0.85;
+            margin-right: 0.18em;
+            margin-top: 0.05em;
+            color: var(--brand-color);
+        }
+
+        /* Fullscreen Reading Mode Styles */
+        body.fullscreen-reading .hide-in-fullscreen,
+        body.fullscreen-reading #top-navbar {
+            display: none !important;
+        }
+        
+        body.fullscreen-reading #main-container {
+            max-width: 850px;
+            padding-top: 2.5rem;
+            padding-right: 4.5rem;
+        }
+
+        body.fullscreen-reading #fullscreen-vertical-dock {
+            display: flex !important;
+        }
+
+        /* Auto-hide Header Transition */
+        #top-navbar {
+            transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.3s ease, border-color 0.3s ease;
+        }
+        #top-navbar.header-hidden {
+            transform: translateY(-100%);
+        }
+
+        /* Illustrated Story Card & Inline Diagram Styling */
+        .story-illustration, .inline-visual-widget {
+            margin: 2.2rem 0;
+            clear: both;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--brand-color);
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-orange-200 selection:text-orange-900">
+
+    <!-- Top Floating Control Bar (Auto-hides on Scroll Down, Hidden in Fullscreen) -->
+    <header id="top-navbar" class="fixed top-0 left-0 right-0 z-40 theme-card border-b shadow-sm backdrop-blur-md bg-opacity-95">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between">
+            
+            <!-- Left: Sidebar Toggle & Site Title -->
+            <div class="flex items-center gap-3">
+                <button id="sidebar-toggle-btn" onclick="toggleSidebar()" title="সূচিপত্র খুলুন" class="hide-in-fullscreen p-2.5 rounded-xl theme-accent hover:opacity-80 transition flex items-center gap-2 font-medium text-sm">
+                    <i class="fa-solid fa-bars-staggered theme-brand text-lg"></i>
+                    <span class="hidden sm:inline">সূচিপত্র</span>
+                </button>
+                
+                <a href="1.html" class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl theme-btn-brand flex items-center justify-center shadow-sm">
+                        <i class="fa-solid fa-book-open text-sm"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-serif font-bold text-lg sm:text-xl leading-none theme-brand">রামায়ণ কথামৃত</h1>
+                        <p class="hide-in-fullscreen text-[11px] theme-text-muted mt-0.5">উপেন্দ্রকিশোর রায়চৌধুরী</p>
+                    </div>
+                </a>
+            </div>
+
+            <!-- Right: Reading Controls (Font Size, Theme Switcher, Fullscreen) -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <!-- Font Size Controls -->
+                <div class="flex items-center theme-accent rounded-xl p-1 border">
+                    <button onclick="changeFontSize(-1)" title="ফন্ট ছোট করুন" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 font-bold text-xs transition">
+                        A-
+                    </button>
+                    <span id="font-size-label" class="px-1.5 text-xs font-semibold hidden md:inline">১০০%</span>
+                    <button onclick="changeFontSize(1)" title="ফন্ট বড় করুন" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/5 dark:hover:bg-white/10 font-bold text-sm transition">
+                        A+
+                    </button>
+                </div>
+
+                <!-- Theme Switcher -->
+                <div class="flex items-center theme-accent rounded-xl p-1 border">
+                    <button onclick="setTheme('light')" id="btn-theme-light" title="দিনের আলো (Light)" class="w-8 h-8 rounded-lg flex items-center justify-center transition">
+                        <i class="fa-solid fa-sun text-amber-500 text-sm"></i>
+                    </button>
+                    <button onclick="setTheme('sepia')" id="btn-theme-sepia" title="পুঁথি মোড (Sepia)" class="w-8 h-8 rounded-lg flex items-center justify-center transition">
+                        <i class="fa-solid fa-scroll text-amber-800 text-sm"></i>
+                    </button>
+                    <button onclick="setTheme('dark')" id="btn-theme-dark" title="রাতের মোড (Dark)" class="w-8 h-8 rounded-lg flex items-center justify-center transition">
+                        <i class="fa-solid fa-moon text-indigo-400 text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Fullscreen Mode Toggle -->
+                <button onclick="toggleFullscreen()" id="fullscreen-btn" title="ফুলস্ক্রিন রিডিং মোড (কিবোর্ডে F চাপুন)" class="p-2.5 rounded-xl theme-accent border hover:opacity-80 transition flex items-center gap-1.5 text-xs font-semibold">
+                    <i id="fullscreen-icon" class="fa-solid fa-expand theme-brand"></i>
+                    <span class="hidden lg:inline" id="fullscreen-text">ফুলস্ক্রিন (F)</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Reading Progress Bar -->
+        <div class="w-full h-1 bg-transparent">
+            <div id="reading-progress" class="h-full theme-btn-brand transition-all duration-150" style="width: 0%"></div>
+        </div>
+    </header>
+
+    <!-- Fullscreen Vertical Floating Dock (Right Side, Single Column) -->
+    <div id="fullscreen-vertical-dock" class="hidden fixed right-3 sm:right-5 top-1/2 -translate-y-1/2 z-50 flex-col items-center gap-2 theme-card border p-2 rounded-2xl shadow-2xl backdrop-blur-md bg-opacity-95">
+        <button onclick="toggleFullscreen()" title="স্বাভাবিক মোডে ফিরুন (F)" class="w-10 h-10 rounded-xl theme-btn-brand flex items-center justify-center shadow-sm hover:scale-105 transition">
+            <i class="fa-solid fa-compress text-sm"></i>
+        </button>
+        
+        <div class="w-6 h-px" style="background-color: var(--border-color);"></div>
+
+        <button onclick="changeFontSize(1)" title="ফন্ট বড় করুন" class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center font-bold text-sm hover:opacity-80 transition">
+            A+
+        </button>
+        <span id="fs-font-label" class="text-[10px] font-bold theme-brand">100%</span>
+        <button onclick="changeFontSize(-1)" title="ফন্ট ছোট করুন" class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center font-bold text-xs hover:opacity-80 transition">
+            A-
+        </button>
+
+        <div class="w-6 h-px" style="background-color: var(--border-color);"></div>
+
+        <button onclick="setTheme('light')" id="fs-btn-theme-light" title="দিনের আলো (Light)" class="w-10 h-10 rounded-xl flex items-center justify-center transition">
+            <i class="fa-solid fa-sun text-amber-500 text-sm"></i>
+        </button>
+        <button onclick="setTheme('sepia')" id="fs-btn-theme-sepia" title="পুঁথি মোড (Sepia)" class="w-10 h-10 rounded-xl flex items-center justify-center transition">
+            <i class="fa-solid fa-scroll text-amber-800 text-sm"></i>
+        </button>
+        <button onclick="setTheme('dark')" id="fs-btn-theme-dark" title="রাতের মোড (Dark)" class="w-10 h-10 rounded-xl flex items-center justify-center transition">
+            <i class="fa-solid fa-moon text-indigo-400 text-sm"></i>
+        </button>
+    </div>
+
+    <!-- Collapsible Sidebar Drawer (Default Collapsed) -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-40 hidden backdrop-blur-xs transition-opacity"></div>
+    <aside id="sidebar-drawer" class="fixed top-0 left-0 bottom-0 w-80 max-w-[85vw] z-50 theme-card border-r shadow-2xl transform -translate-x-full transition-transform duration-300 ease-in-out flex flex-col">
+        <div class="p-5 border-b flex items-center justify-between theme-accent">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-layer-group theme-brand text-xl"></i>
+                <div>
+                    <h2 class="font-serif font-bold text-lg">খণ্ড সূচিপত্র</h2>
+                    <p class="text-xs theme-text-muted">মোট ৭টি খণ্ডে সম্পূর্ণ রামায়ণ</p>
+                </div>
+            </div>
+            <button onclick="toggleSidebar()" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-black/10 transition">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Dynamic Chapter List Rendered via JS Array -->
+        <div id="chapter-list-container" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+            <!-- Populated by JavaScript -->
+        </div>
+
+        <div class="p-4 border-t text-center text-xs theme-text-muted theme-accent">
+            <p>কিবোর্ড শর্টকাট: <kbd class="px-1.5 py-0.5 rounded border theme-card font-mono font-bold">F</kbd> চাপলে ফুলস্ক্রিন মোড</p>
+        </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <main id="main-container" class="max-w-4xl mx-auto px-4 sm:px-6 pt-24 pb-16 transition-all duration-300">
+
+        <!-- TOP CREATOR BADGE & QR CODE -->
+        <section class="hide-in-fullscreen mb-8">
+            <div class="theme-card border rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="w-12 h-12 rounded-2xl theme-accent border flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-feather-pointed theme-brand text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-semibold theme-accent theme-brand mb-1">ডিজিটাল সংস্করণ নির্মাতা</span>
+                        <h3 class="font-bold text-base sm:text-lg">Prepared by: <span class="theme-brand">Emam Mehedi</span></h3>
+                        <p class="text-xs theme-text-muted">ছেলেদের রামায়ণ — উপেন্দ্রকিশোর রায়চৌধুরী</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 theme-accent px-3.5 py-2 rounded-xl border">
+                    <div class="text-right">
+                        <p class="text-xs font-bold">স্ক্যান করুন</p>
+                        <p class="text-[11px] theme-text-muted">ফেসবুকে যুক্ত হতে</p>
+                    </div>
+                    <img src="https://classcaddy.netlify.app/qr.fb.png" alt="Creator QR Code" onerror="this.src='https://placehold.co/80x80/c2410c/ffffff?text=QR'" class="w-14 h-14 rounded-lg border bg-white p-0.5 object-contain shadow-xs">
+                </div>
+            </div>
+        </section>
+
+        <!-- CHAPTER HERO HEADER -->
+        <section class="hide-in-fullscreen mb-8 text-center">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full theme-accent border text-xs sm:text-sm font-semibold theme-brand mb-3">
+                <i class="fa-solid fa-fire"></i>
+                <span>৫ম খণ্ড • পৃষ্ঠা ৫৯ - ৭৩ • ১১টি সচিত্র দৃশ্য ও ৬টি বিচিত্র নকশা</span>
+            </div>
+            <h1 class="font-serif font-bold text-3xl sm:text-5xl mb-3 tracking-tight">সুন্দরকাণ্ড</h1>
+            <p class="theme-text-muted text-sm sm:text-base max-w-2xl mx-auto">
+                মহেন্দ্র পর্বত হইতে হনুমানের শত যোজন সমুদ্র লঙ্ঘন, মৈনাক-সুরসা-সিংহিকা বৃত্তান্ত, স্বর্ণলঙ্কা অন্বেষণ, অশোকবনে দেবী সীতার দর্শন ও চূড়ামণি লাভ, লঙ্কাদহন এবং মধুবন উৎসব।
+            </p>
+        </section>
+
+        <!-- HERO STORY ILLUSTRATION CARD -->
+        <figure class="hide-in-fullscreen mb-10 theme-card border rounded-2xl overflow-hidden shadow-md">
+            <div class="relative aspect-video sm:aspect-[21/9] w-full overflow-hidden bg-orange-950">
+                <img 
+                    data-scene-id="hero"
+                    alt="হনুমানের লঙ্কাদহন" 
+                    class="story-engine-img w-full h-full object-cover object-center hover:scale-105 transition-transform duration-700"
+                >
+                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex items-end p-4 sm:p-6">
+                    <div class="text-white">
+                        <span class="px-2.5 py-1 rounded-md bg-orange-600/90 text-xs font-semibold">সুন্দরকাণ্ডের মূল দৃশ্য</span>
+                        <p class="font-serif text-base sm:text-xl font-bold mt-1.5">জ্বলন্ত লেজের আগুনে স্বর্ণলঙ্কা ভস্মীভূত করিয়া বীর হনুমানের আকাশপথে বিচরণ</p>
+                    </div>
+                </div>
+            </div>
+        </figure>
+
+        <!-- DIAGRAM TYPE 1: PARABOLIC OCEAN FLIGHT ELEVATION & OBSTACLE PROFILE -->
+        <section class="hide-in-fullscreen mb-10 theme-card border rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg theme-accent flex items-center justify-center theme-brand">
+                        <i class="fa-solid fa-water"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-serif font-bold text-lg sm:text-xl">নকশা ১ (আকাশপথের উচ্চতা ও বাধাচিত্র): ১০০ যোজন সমুদ্র লঙ্ঘন</h2>
+                        <p class="text-xs theme-text-muted">মহেন্দ্র পর্বত হইতে লম্ব পর্বত পর্যন্ত সাগরপথে তিন মহাবাধা অতিক্রমের চিত্র</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="w-full overflow-x-auto">
+                <svg viewBox="0 0 860 285" class="w-full min-w-[680px] h-auto font-sans">
+                    <defs>
+                        <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#fff7ed" />
+                            <stop offset="100%" stop-color="#e0f2fe" />
+                        </linearGradient>
+                        <linearGradient id="seaGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#0284c7" />
+                            <stop offset="100%" stop-color="#0369a1" />
+                        </linearGradient>
+                    </defs>
+
+                    <!-- Sky & Sea Background -->
+                    <rect x="10" y="10" width="840" height="205" rx="12" fill="url(#skyGrad)" stroke="#fdba74" stroke-width="1" />
+                    <rect x="10" y="210" width="840" height="65" rx="10" fill="url(#seaGrad)" />
+                    <text x="430" y="248" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="bold">শত যোজন বিস্তৃত লবণ সমুদ্র (১০০ যোজন)</text>
+
+                    <!-- Left Mountain: Mahendra Parvat -->
+                    <polygon points="15,215 65,115 115,215" fill="#78350f" />
+                    <text x="65" y="105" text-anchor="middle" fill="#78350f" font-size="12" font-weight="bold">মহেন্দ্র পর্বত</text>
+                    <text x="65" y="202" text-anchor="middle" fill="#fef3c7" font-size="10">যাত্রা শুরু</text>
+
+                    <!-- Right Mountain: Lamba / Trikuta Parvat -->
+                    <polygon points="745,215 795,125 845,215" fill="#b45309" />
+                    <text x="795" y="114" text-anchor="middle" fill="#9a3412" font-size="12" font-weight="bold">লম্ব পর্বত (লঙ্কা)</text>
+                    <text x="795" y="202" text-anchor="middle" fill="#fef3c7" font-size="10">অবতরণ</text>
+
+                    <!-- Parabolic Flight Arc -->
+                    <path d="M 68 115 Q 430 -25, 792 125" stroke="#ea580c" stroke-width="4" stroke-dasharray="9,5" fill="none" />
+
+                    <!-- Obstacle 1: Mainaka Parvat (Rising from Sea) -->
+                    <polygon points="210,215 245,145 280,215" fill="#d97706" stroke="#fff" stroke-width="1.5" />
+                    <rect x="165" y="75" width="160" height="58" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.5" />
+                    <text x="245" y="95" text-anchor="middle" fill="#92400e" font-size="12" font-weight="bold">১. মৈনাক পর্বত (আতিথ্য)</text>
+                    <text x="245" y="112" text-anchor="middle" fill="#78350f" font-size="10">বিশ্রামের অনুরোধ বিনয়ের সহিত</text>
+                    <text x="245" y="125" text-anchor="middle" fill="#78350f" font-size="10">প্রত্যাখ্যান করিয়া অগ্রসর</text>
+
+                    <!-- Obstacle 2: Surasa (Sky Test) -->
+                    <circle cx="430" cy="48" r="16" fill="#be123c" />
+                    <text x="430" y="53" text-anchor="middle" fill="#fff" font-size="11" font-weight="bold">২</text>
+                    <rect x="345" y="72" width="170" height="58" rx="8" fill="#fff1f2" stroke="#be123c" stroke-width="1.5" />
+                    <text x="430" y="92" text-anchor="middle" fill="#881337" font-size="12" font-weight="bold">২. নাগমাতা সুরসা (পরীক্ষা)</text>
+                    <text x="430" y="109" text-anchor="middle" fill="#9f1239" font-size="10">৯০ যোজন হইতে বৃদ্ধাঙ্গুষ্ঠ রূপ</text>
+                    <text x="430" y="122" text-anchor="middle" fill="#9f1239" font-size="10">ধারণ করিয়া মুখে প্রবেশ ও নির্গমন</text>
+
+                    <!-- Obstacle 3: Simhika (Shadow Catcher) -->
+                    <ellipse cx="615" cy="195" rx="34" ry="12" fill="#1e293b" />
+                    <rect x="535" y="75" width="165" height="58" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="1.5" />
+                    <text x="617" y="95" text-anchor="middle" fill="#0f172a" font-size="12" font-weight="bold">৩. রাক্ষসী সিংহিকা (ছায়াগ্রাহী)</text>
+                    <text x="617" y="112" text-anchor="middle" fill="#334155" font-size="10">ছায়া ধরিয়া টানিলে উদরে প্রবেশ</text>
+                    <text x="617" y="125" text-anchor="middle" fill="#334155" font-size="10">করিয়া রাক্ষসী বধ</text>
+                </svg>
+            </div>
+        </section>
+
+        <!-- KEY CHARACTERS & EVENTS CARDS (Rendered via JS Array) -->
+        <section class="hide-in-fullscreen mb-10">
+            <div class="flex items-center gap-2.5 mb-4">
+                <div class="w-8 h-8 rounded-lg theme-accent flex items-center justify-center theme-brand">
+                    <i class="fa-solid fa-users"></i>
+                </div>
+                <h2 class="font-serif font-bold text-lg sm:text-xl">সুন্দরকাণ্ডের প্রধান চরিত্র ও ঘটনাবলি</h2>
+            </div>
+            <div id="character-cards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Populated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- MAIN STORY READING CARD -->
+        <article class="theme-card border rounded-2xl p-6 sm:p-10 md:p-12 shadow-sm mb-10">
+            <div class="flex items-center justify-between border-b pb-4 mb-8" style="border-color: var(--border-color);">
+                <div class="flex items-center gap-2 text-xs sm:text-sm theme-text-muted">
+                    <i class="fa-solid fa-book-reader theme-brand"></i>
+                    <span>মূল পাঠ্যাংশ • সম্পূর্ণ ও অখণ্ড সংস্করণ</span>
+                </div>
+                <span class="text-xs px-2.5 py-1 rounded-md theme-accent font-medium">আনুমানিক পাঠকাল: ১৮ মিনিট</span>
+            </div>
+
+            <!-- Complete Unabridged Text of Sundarakanda with 10 Inline Illustrations + 5 Diverse Diagrams -->
+            <div id="story-text-body" class="story-content font-serif text-lg sm:text-xl">
+                <p>মহেন্দ্র পর্বতে উঠিয়া হনুমান একটি ছোট মাঠের উপর দাঁড়াইল। তারপর জোড়হাতে দেবতাদিগকে প্রণাম করিয়া সে লাফ দিবার জন্য প্রস্তুত হইল। সে সময়ে তাহার শরীর এত বড় হইয়াছিল যে, তাহার ভার মহেন্দ্র পর্বতের সহ্য হইল না। সেই পর্বতের ভিতর হইতে তখন এমনি করিয়া জল বাহির হইয়াছিল যে, ভিজা গামছাকে নিংড়াইলে তাহার চেয়ে বেশী করিয়া জল বাহির হয় না। সেখানকার জীবজন্তুরা মনে করিল, বুঝি পৃথিবীর শেষ উপস্থিত। মুনিরা পর্বত ছাড়িয়া দূরে গিয়া তামাসা দেখিতে লাগিলেন।</p>
+
+                <p>তারপর হনুমান দুই হাত মাটিতে ভর দিয়া, লেজ মোটা করিয়া, শরীর কোঁচকাইয়া, পা গুটাইয়া এমনই ভয়াবহ লাফ দিল যে, তাহার কথা মনে করিলেও যার-পর-নাই আশ্চর্য বোধ হয়। সেই লাফের চোটে পর্বতের গাছপালা অবধি তাহার পিছু পিছু ছুটিয়া চলিল; সমুদ্রের জল গিয়া আকাশে উঠিল। তখন হনুমানকে দেখিয়া মনে হইতেছিল, যেন একটা পর্বত আকাশের ভিতর দিয়া ছুটিয়া চলিতেছে! সেজন্য দেবতারা তাহার কতই প্রশংসা করিলেন।</p>
+
+                <!-- SCENE 1: HANUMAN LEAPING ACROSS OCEAN -->
+                <div class="story-illustration" data-scene-slot="scene_1"></div>
+
+                <p>এদিকে সমুদ্র মৈনাক পর্বতকে ডাকিয়া বলিল, “মৈনাক, তুমি শীঘ্র জলের ভিতর হইতে মাথা জাগাইয়া দাও। হনুমানের বোধহয় পরিশ্রম হইয়াছে, সে তোমার চূড়ায় বসিয়া বিশ্রাম করিবে।”</p>
+
+                <p>মৈনাক পর্বত সমুদ্রের জলের নিচে থাকে। সমুদ্রের কথায় সে তখনই জল হইতে উঠিয়া হনুমানের সম্মুখে মাথা তুলিয়া দাঁড়াইল। কিন্তু হনুমানের বিশ্রামের কিছুমাত্র দরকার নাই, তাহার উপরে আবার তাহার বড় তাড়াতাড়ি। কাজেই সে মৈনাককে বুকের ধাক্কায় সরাইয়া দিল।</p>
+
+                <p>তখন মৈনাক বলিল, “হনুমান, সত্য যুগে যখন সকল পর্বতেরই পাখা ছিল, তখন তাহারা যেখানে ইচ্ছা চলিয়া বেড়াইত আর তাহাদের চাপে অনেক জীবজন্তু মারা যাইত। এইজন্য ইন্দ্র বজ্র দিয়া সকল পর্বতেরই পাখা কাটিয়া দেন। কিন্তু তোমার পিতা পবনদেব দয়া করিয়া আমাকে সমুদ্রের জলে উড়াইয়া ফেলাতে ইন্দ্র আমার পাখা কাটিতে পারেন নাই। হনুমান, তোমার পিতা আমার এই উপকার করিয়াছিলেন। তুমি কি আমার চূড়ায় একটু বিশ্রাম করিয়া আমাকে সুখী করিবে না?”</p>
+
+                <p>হনুমান বলিল, “মৈনাক, তোমার কথা শুনিয়াই আমার মনে যার-পর-নাই সুখ হইয়াছে। কিন্তু ভাই, আমি ব্যস্ত আছি, এখন বসিতে পারিব না; আমাকে মাপ কর।” এই বলিয়া মৈনাককে ছাড়িয়া হনুমান আবার ছুটিয়া চলিল।</p>
+
+                <p>দেবতারা দেখিলেন যে, হনুমান বড়ই ভয়াবহ কাজ করিতে চলিয়াছে। এ কাজ সে করিয়া আসিতে পারিবে কি না তাহা পরীক্ষা করিয়া দেখিতে তাঁহাদের বড়ই ইচ্ছা হইল। তাই তাঁহারা নাগদিগের মাতা সুরসাকে ডাকিয়া বলিলেন, “সুরসা ঠাকরুন, আপনি অনুগ্রহ করিয়া একটিবার হনুর পথটা আগলাইয়া দাঁড়ান তো! দেখি সে কেমন বীর।”</p>
+
+                <p>দেবতাদের কথায় সুরসা ভয়াবহ রাক্ষসীর বেশে, হাঁ করিয়া হনুমানের সম্মুখে আসিয়া দাঁড়াইলেন। হনুমান তাহা দেখিয়া নিজের শরীরটাকে দশ যোজনের বড় করিয়া ফেলিল। সে মনে করিয়াছিল যে, এত বড় হইলে আর রাক্ষসী তাহাকে গিলিতে পারিবে না। কিন্তু রাক্ষসী তখনই তাহার দশ যোজনের জায়গায় বিশ যোজন হাঁ করিয়া বসিল।</p>
+
+                <p>কী বিপদ! হনুমান যতই বড় হয়, রাক্ষসী অমনি তাঁহার চেয়েও বড় হাঁ করে! দশ যোজন, বিশ যোজন, ত্রিশ যোজন, চল্লিশ যোজন, পঞ্চাশ যোজন, ষাট যোজন, সত্তর যোজন, আশী যোজন—হনুমান যতই বড় হইতেছে, রাক্ষসী তাহার চেয়েও বড় হাঁ করিতেছে! হনুমান যখন নব্বই যোজন হইল, রাক্ষসীর হাঁ তখন একশত যোজন। কাজেই শেষে হনুমান মনে করিল, ‘আর বড় হইয়া কী হইবে? অন্য উপায় দেখা যাউক।’</p>
+
+                <p>তখন সে হঠাৎ বুড়ো আঙুলটির মতন ছোট্ট হইয়া রাক্ষসীর পেটের ভিতর ঢুকিয়া, আবার তখনই বাহির হইয়া আসিল। হনুমান খুবই তাড়াতাড়ি ছোট হইল, রাক্ষসীর মস্ত হাঁ-টাকে গুটাইয়া লইতে বোধহয় তাহার চেয়ে অনেক বিলম্ব হইয়াছিল। কাজেই হনুমানকে গিলা আর তাহার হয় নাই। তারপর হয়তো আবার বুড়া আঙুলের মতন ছোট হনুমানটি কোন্ খান দিয়া ঢুকিয়া গিয়াছে, রাক্ষসী তাহা টের পায় নাই। যেমন করিয়াই হউক, নাগের মা ঠাকরুনকে হনুমান বড়ই ফাঁকিটা দিছিল।</p>
+
+                <!-- DIAGRAM TYPE 2: HANUMAN SHAPESHIFTING & SIZE TRANSFORMATION SCALE -->
+                <div class="inline-visual-widget theme-card border rounded-2xl p-5 shadow-xs font-sans">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-md bg-rose-700 text-white text-xs font-bold">নকশা ২ • রূপান্তর ও বুদ্ধিমত্তা স্কেল</span>
+                        <h3 class="font-serif font-bold text-base sm:text-lg">হনুমানের অষ্টসিদ্ধি: প্রয়োজনে বিশাল পর্বত ও ক্ষুদ্র বিড়ালছানা</h3>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 800 175" class="w-full min-w-[620px] h-auto">
+                            <!-- Step 1: 10 to 90 Yojanas -->
+                            <rect x="10" y="15" width="185" height="145" rx="10" fill="#fff1f2" stroke="#be123c" stroke-width="1.5" />
+                            <circle cx="102" cy="65" r="34" fill="#be123c" opacity="0.85" />
+                            <text x="102" y="70" text-anchor="middle" fill="#fff" font-size="13" font-weight="bold">৯০ যোজন</text>
+                            <text x="102" y="118" text-anchor="middle" fill="#881337" font-size="12" font-weight="bold">সুরসার সম্মুখে বিস্তার</text>
+                            <text x="102" y="135" text-anchor="middle" fill="#9f1239" font-size="10">১০ হইতে ৯০ যোজন পর্যন্ত</text>
+                            <text x="102" y="149" text-anchor="middle" fill="#9f1239" font-size="10">বিশাল দেহ ধারণ</text>
+
+                            <!-- Step 2: Thumb Size -->
+                            <rect x="210" y="15" width="185" height="145" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.5" />
+                            <circle cx="302" cy="65" r="8" fill="#d97706" />
+                            <circle cx="302" cy="65" r="22" fill="none" stroke="#d97706" stroke-dasharray="3,3" />
+                            <text x="302" y="118" text-anchor="middle" fill="#78350f" font-size="12" font-weight="bold">বুড়া আঙুলের সমান</text>
+                            <text x="302" y="135" text-anchor="middle" fill="#92400e" font-size="10">সুরসার ১০০ যোজন হাঁ-এর</text>
+                            <text x="302" y="149" text-anchor="middle" fill="#92400e" font-size="10">ভিতর ঢুকিয়া মুহূর্তে বাহির</text>
+
+                            <!-- Step 3: Cat Size -->
+                            <rect x="410" y="15" width="185" height="145" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5" />
+                            <circle cx="502" cy="65" r="14" fill="#0d9488" />
+                            <text x="502" y="118" text-anchor="middle" fill="#115e59" font-size="12" font-weight="bold">বিড়ালছানার মতন ছোট</text>
+                            <text x="502" y="135" text-anchor="middle" fill="#0f766e" font-size="10">রাত্রির অন্ধকারে লঙ্কাপুরীতে</text>
+                            <text x="502" y="149" text-anchor="middle" fill="#0f766e" font-size="10">গোপনে প্রবেশের রূপ</text>
+
+                            <!-- Step 4: Mountain Size -->
+                            <rect x="610" y="15" width="180" height="145" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5" />
+                            <polygon points="665,92 700,32 735,92" fill="#1d4ed8" />
+                            <text x="700" y="118" text-anchor="middle" fill="#1e3a8a" font-size="12" font-weight="bold">পর্বতপ্রমাণ বিশাল রূপ</text>
+                            <text x="700" y="135" text-anchor="middle" fill="#1d4ed8" font-size="10">অশোকবনে সীতাকে ভরসা</text>
+                            <text x="700" y="149" text-anchor="middle" fill="#1d4ed8" font-size="10">দিতে বিশাল মূর্তি প্রদর্শন</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- SCENE 2: SURASA & SIMHIKA ENCOUNTER -->
+                <div class="story-illustration" data-scene-slot="scene_2"></div>
+
+                <p>সুরসাকে ফাঁকি দিয়া বেশী দূর যাইতে না যাইতেই হনুমান আর একটা রাক্ষসীর হাতে পড়িল। এটার নাম সিংহিকা। হনুমান শূন্যে ছুটিয়া চলিয়াছে, ইহার মধ্যে সিংহিকা তাড়াতাড়ি আসিয়া তাহার ছায়া ধরিয়া বসিল। হনুমান হঠাৎ দেখিল যে, সে আর চলিতে পারিতেছে না আর সমুদ্রের ভিতর হইতে একটা ভয়াবহ রাক্ষসীও উঠিয়া আসিতেছে। সে জানিত যে, এক রকম ভয়াবহ রাক্ষস আছে, তাহারা জন্তুর ছায়া ধরিয়া তাহাকে আটকাইয়া ফেলিতে পারে। সুতরাং, সে বুঝিতে পারিল যে, এটা সেইরকম রাক্ষসী।</p>
+
+                <p>তখন হনুমান তাহার শরীর বড় করিতে লাগিল। রাক্ষসীও অমনি ঘোরতর গর্জনের সহিত একেবারে আকাশ-পাতাল জোড়া ভয়াবহ এক হাঁ করিয়া হনুকে গিলে আর কি! তাহা দেখিয়া হনুমান খুব ছোট হইয়া রাক্ষসীর পেটের ভিতর ঢুকিল। সুতরাং, রাক্ষসী যে হনুকে খাইতে চাহিয়াছিল, সে কাজ তাহার হইছিল বলিতে হইবে কিন্তু দুঃখের বিষয়, হনু তাহার পেটের ভিতর গিয়াই তাহার নাড়ি ভুঁড়ি সব ছিঁড়িয়া প্রাণ বাহির করিয়া দিল।</p>
+
+                <p>এতক্ষণে হনুমান লঙ্কার খুব কাছে আসিয়াছে। দূর হইতে সমুদ্রের তীরে সুন্দর সুন্দর গাছপালা দেখা যাইতেছে। তখন হনুমান ভাবিল, এই প্রকাণ্ড শরীর লইয়া লঙ্কায় গেলে রাক্ষসেরা কী মনে করিবে? সুতরাং, নামিবার পূর্বে সে তাহার শরীরটাকে খুব ছোট করিয়া লইল।</p>
+
+                <p>সমুদ্র পার হইয়া হনুমান যেখানে নামিল সেটা একটা পর্বত। এই পর্বতের নাম লম্ব পর্বত। আবার ইহাকে ত্রিকূট পর্বতও বলে। এখান হইতে লঙ্কাপুরী বেশ দেখিতে পাওয়া যায়। নিজে বিশ্বকর্মা সেই লঙ্কা তৈয়ারী করিয়াছিলেন। উহা স্বর্গের মতন সুন্দর, আবার তেমনি মজবুত। লম্ব পর্বতের উপরেই শহর, তাহার চারিদিকে সোনার দেওয়াল। বড় বড় সিংহ-দরজা আছে, তাহাও সোনার। শহরের চারিধারে রাক্ষসেরা অস্ত্রশস্ত্র লইয়া পাহারা দিতেছে।</p>
+
+                <p>দূর হইতে কিছুকাল লঙ্কার শোভা দেখিয়া তারপর হনুমান ধীরে তাহার উত্তর দরজার নিকট গিয়া উপস্থিত হইল। কিন্তু তখনও বেলা ছিল বলিয়া পুরীর ভিতর ঢুকিল না। এত আলোর মধ্যে লঙ্কায় ঢুকিতে গেলে রাক্ষসেরা তাহাকে দেখিতে পাইয়া তাহার কাজই মাটি করিয়া দিত। তাই বাকী বেলাটুকু সে চুপি-চুপি বাহিরেই কাটাইল। তারপর যখন নগরে ঢুকিতে গেল, তখন বেশ অন্ধকার হইয়াছে। তখন যে সে শহরে ঢুকিল, তাহাও একটি বিড়ালছানার মতন ছোট হইয়া।</p>
+
+                <p>লঙ্কার বাড়ি-ঘর যেমন বড় বড়, তেমনি সুন্দর। দরজা জানালা সোনার, রোয়াক পান্নার, সিঁড়িগুলি মানিকের। হনুমান এ সকলের শোভা দেখিতে দেখিতে চলিয়াছে, এমন সময় একটা বিকট রাক্ষসী কোথায় হইতে আসিয়া তাহার পথ আটকাইয়া বলিল, “কে রে তুই বানর? এখানে কী করিতে আসিয়াছিস? সত্য বল, নহিলে তোকে মারিয়া ফেলিব।”</p>
+
+                <p>হনুমান বলিল, “বলিতেছি। আগে বল তুমি কে?”</p>
+
+                <p>রাক্ষসী বলিল, “আমি এই স্থানের দেবতা, আমারই নাম লঙ্কা। এ স্থানের লোকেরা আমারই পূজা করে, আমি এখানে পাহারা দিই।”</p>
+
+                <p>হনুমান বলিল, “এই সুন্দর নগরটি দেখিতে আমার বড় ইচ্ছা হইয়াছে।”</p>
+
+                <p>রাক্ষসী কহিল, “আমাকে হারাইতে না পারিলে তুই নগর দেখিতে পাইবি না।”</p>
+
+                <p>হনুমান মিনতি করিয়া বলিল, “ঠাকরুন, আমি একবার দেখিয়াই চলিয়া যাইব।”</p>
+
+                <p>এ কথায় রাক্ষসী রাগিয়া হনুমানকে এক চড় মারিল। কাজেই তখন হনুমানেরও রাগ হইবে না কেন? তবে রাক্ষসী স্ত্রীলোক বলিয়া তাহাকে হনুমান বাঁ হাতে আস্তে একটি কিল মারিল। তাহাতেই বেচারী মাটিতে পড়িয়া, মুখ সিঁটকাইয়া একেবারে অজ্ঞান! জ্ঞান হইলে সে বলিল, “রক্ষা কর বাবা, আর না! তুমি পুরীর ভিতর গিয়া যাহা ইচ্ছা কর। ব্রহ্মা আমাকে বলিয়াছিলেন যে, যখন আমি বানরের কাছে হারিব, তখন রাক্ষসদের বড় বিপদ হইবে। এখন সেই বিপদের সময় উপস্থিত দেখিতেছি।”</p>
+
+                <!-- SCENE 3: LANKINI DEFEAT AT NORTH GATE -->
+                <div class="story-illustration" data-scene-slot="scene_3"></div>
+
+                <p>তখন হনুমান লঙ্কার ভিতর প্রবেশ করিল। সেখানে ঘরে ঘরে তিল তিল করিয়া খুঁজিল, কিন্তু কোথাও সীতার দেখা পাইল না। সে-সকল ঘরের কোথাও লোকজন গোলমাল করিতেছে, কোথাও পড়াশুনার শব্দ হইতেছে, কোথাও গুপ্তচরেরা অস্ত্রশস্ত্র লইয়া বসিয়া আছে। কোথাও সকলে মিলিয়া আমোদ করিতেছে; তাহাদের বাজনার শব্দ এমনি মিষ্ট যে, তাহাতে আপনা হইতে ঘুম আসিতে চায়। হনুমান এইরূপ কত স্থান দেখিল, কিন্তু কোথাও সীতাকে দেখিতে পাইল না।</p>
+
+                <p>এক জায়গায় রাবণের পুষ্পক রথ রহিয়াছে। বিশ্বকর্মা তাহা ব্রহ্মার জন্য মণি-মুক্তা দিয়া প্রস্তুত করিয়াছিলেন। ব্রহ্মা সেই রথ কুবেরকে দেন। কুবেরের নিকট হইতে রাবণ তাহা কাড়িয়া আনে। হনুমান সেই রথের উপর উঠিয়া দেখিল।</p>
+
+                <p>রাবণের বাড়িতে সকলে খাওয়াদাওয়া সারিয়া ঘুমাইয়াছে। সেখানে কত আশ্চর্য জিনিসই হনুমানের চোখে পড়িল! সোনার জানালা, মানিকের সিঁড়ি, হাতির দাঁতের মূর্তি, স্ফটিকের থাম—সকলই আশ্চর্য! ইহার মধ্যে আবার সকলের চেয়ে আশ্চর্য, রাবণের শুইবার স্থানটি; স্ফটিকের বেদী, তাহার উপরে নীলকান্ত মণির খাট, তাহাতে সোনালী কাজ-করা হাতির দাঁতের খুঁটি। কলের পুতুল সকল পাখা হাতে লইয়া সেই খাটে বাতাস করিতেছে।</p>
+
+                <p>রানী মন্দোদরীকে দেখিয়া একবার হনুমান মনে করিল, এই বুঝি সীতা! কিন্তু আবার ভাবিল, সীতা এমন সুখে ঘুমাইতেছেন, তাহা কখনই হইতে পারে না। ইনি নিশ্চয়ই অন্য কেহ হইবেন।</p>
+
+                <p>এইরূপ ভাবিতে ভাবিতে সে রাবণের খাবার ঘরে গেল। সোনার থালা ঘটিতে, মণির কাজ করা স্ফটিকের বাটিতে কতরকম খাবার জিনিস রহিয়াছে তাহা বলিয়া শেষ করা যায় না। মাংসের ব্যঞ্জনই বা কত রকমের—হরিণের মাংস, শুয়ারের মাংস, মহিষের মাংস, গণ্ডারের মাংস। তাহা ছাড়া মাছ তো আছেই।</p>
+
+                <p>সেখানে অনেক মেয়ে রহিয়াছেন। কেহ দেবতার কন্যা, কেহ নাগের কন্যা; দেখিতে সকলেই সুন্দর। আবার বিকট চেহারা এবং ভয়াবহ দাঁতওয়ালা রাক্ষসের মেয়েও অনেক আছে। কিন্তু সীতা কোথাও নাই।</p>
+
+                <!-- DIAGRAM TYPE 3: SWARNA LANKA ARCHITECTURAL & SEARCH BLUEPRINT -->
+                <div class="inline-visual-widget theme-card border rounded-2xl p-5 shadow-xs font-sans">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-md bg-amber-600 text-white text-xs font-bold">নকশা ৩ • স্বর্ণলঙ্কা অন্বেষণ নকশা</span>
+                        <h3 class="font-serif font-bold text-base sm:text-lg">বিশ্বকর্মা নির্মিত ত্রিকূট পর্বতস্থ লঙ্কাপুরীর মানচিত্র</h3>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 800 230" class="w-full min-w-[620px] h-auto">
+                            <!-- Outer Golden Wall -->
+                            <rect x="15" y="15" width="770" height="200" rx="16" fill="#fffbeb" stroke="#d97706" stroke-width="3" />
+                            <text x="400" y="38" text-anchor="middle" fill="#92400e" font-size="13" font-weight="bold">সোনার প্রাচীর ও সিংহ-দরজা (উত্তর দ্বারে লঙ্কিনী পরাজিত)</text>
+
+                            <!-- Zone 1: Pushpaka Viman -->
+                            <rect x="35" y="55" width="165" height="140" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.5" />
+                            <text x="117" y="80" text-anchor="middle" fill="#78350f" font-size="13" font-weight="bold">১. পুষ্পক রথ</text>
+                            <text x="117" y="102" text-anchor="middle" fill="#92400e" font-size="11">কুবেরের নিকট হইতে</text>
+                            <text x="117" y="118" text-anchor="middle" fill="#92400e" font-size="11">রাবণের কাড়িয়া আনা</text>
+                            <text x="117" y="134" text-anchor="middle" fill="#92400e" font-size="11">মণিমুক্তা খচিত বিমান</text>
+                            <rect x="55" y="155" width="125" height="24" rx="6" fill="#fee2e2" />
+                            <text x="117" y="171" text-anchor="middle" fill="#991b1b" font-size="10" font-weight="bold">সীতা নাই</text>
+
+                            <!-- Zone 2: Ravana's Palace -->
+                            <rect x="220" y="55" width="175" height="140" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.5" />
+                            <text x="307" y="80" text-anchor="middle" fill="#78350f" font-size="13" font-weight="bold">২. রাবণের রাজপ্রাসাদ</text>
+                            <text x="307" y="102" text-anchor="middle" fill="#92400e" font-size="11">স্ফটিকের বেদী, নীলকান্ত</text>
+                            <text x="307" y="118" text-anchor="middle" fill="#92400e" font-size="11">মণির খাট ও কলের পুতুল;</text>
+                            <text x="307" y="134" text-anchor="middle" fill="#92400e" font-size="11">রানী মন্দোদরী দর্শন</text>
+                            <rect x="245" y="155" width="125" height="24" rx="6" fill="#fee2e2" />
+                            <text x="307" y="171" text-anchor="middle" fill="#991b1b" font-size="10" font-weight="bold">সীতা নাই</text>
+
+                            <!-- Zone 3: Banquet Hall -->
+                            <rect x="415" y="55" width="165" height="140" rx="10" fill="#ffffff" stroke="#b45309" stroke-width="1.5" />
+                            <text x="497" y="80" text-anchor="middle" fill="#78350f" font-size="13" font-weight="bold">৩. ভোজনশালা ও অন্তঃপুর</text>
+                            <text x="497" y="102" text-anchor="middle" fill="#92400e" font-size="11">সোনার থালা ও স্ফটিকের</text>
+                            <text x="497" y="118" text-anchor="middle" fill="#92400e" font-size="11">বাটিতে বিবিধ ব্যঞ্জন ও</text>
+                            <text x="497" y="134" text-anchor="middle" fill="#92400e" font-size="11">দেব-নাগ-রাক্ষস কন্যাগণ</text>
+                            <rect x="435" y="155" width="125" height="24" rx="6" fill="#fee2e2" />
+                            <text x="497" y="171" text-anchor="middle" fill="#991b1b" font-size="10" font-weight="bold">সীতা নাই</text>
+
+                            <!-- Zone 4: Ashoka Vatika (SUCCESS!) -->
+                            <rect x="600" y="55" width="165" height="140" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2.5" />
+                            <text x="682" y="80" text-anchor="middle" fill="#14532d" font-size="13" font-weight="bold">৪. অশোক বন</text>
+                            <text x="682" y="102" text-anchor="middle" fill="#166534" font-size="11">শিংশপা (শিশু) বৃক্ষতলে</text>
+                            <text x="682" y="118" text-anchor="middle" fill="#166534" font-size="11">রাক্ষসী পরিবেষ্টিত অবস্থায়</text>
+                            <text x="682" y="134" text-anchor="middle" fill="#166534" font-size="11">অশ্রুসজল দেবী সীতা!</text>
+                            <rect x="620" y="155" width="125" height="24" rx="6" fill="#15803d" />
+                            <text x="682" y="171" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">সীতার সন্ধান লাভ!</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- SCENE 4: HANUMAN SEARCHING LANKA PALACE -->
+                <div class="story-illustration" data-scene-slot="scene_4"></div>
+
+                <p>হনুমান অনেক করিয়া খুঁজিল। ঘরের পর বাগান, বাগানের পর ঘর, কিছুই সে বাকি রাখিল না। কিন্তু দেখিল, সীতা কোথাও নাই। তখন মনের দুঃখে সে বলিল, ‘হায় হায়! এত করিয়াও সীতাকে দেখিতে পাইলাম না! হয় রাবণ তাঁহাকে মারিয়া ফেলিয়াছে, না হয় তিনি নিজেই মরিয়াছেন। এখন আমি কোন্ মুখে ফিরিয়া যাইব?’ তারপর আবার সে মনে করিল, না, এখনও তো সকল স্থান দেখা হয় নাই। আরো ভাল করিয়া খুঁজি!</p>
+
+                <p>এই বলিয়া সে আবার প্রাণপণে খুঁজিতে খুঁজিতে একটি অশোক বন দেখিতে পাইল। সেই বনে যাইবামাত্র তাহার মনে হইল, এইখানে বোধহয় সীতাকে দেখিতে পাইব। হয়তো এই দিক দিয়া তিনি আসিবেন। এই মনে করিয়া সে একটি শিংশপা অর্থাৎ শিশু গাছের পাতার আড়ালে লুকাইয়া চারিদিক দেখিতে লাগিল।</p>
+
+                <p>এমন সময় একটি মেয়ে সেইদিক দিয়া আসিলেন। না খাইয়া তাঁহার শরীর ভয়াবহ রোগা আর ময়লা হইয়া গিয়াছে কিন্তু তবুও তিনি দেখিতে আশ্চর্যরূপ সুন্দর। রাক্ষসীরা তাঁহাকে ঘিরিয়া আছে আর তিনি ক্রমাগত নিশ্বাস আর চোখের জল ফেলিয়া যেন কাহার কথা ভাবিতেছেন। চুল বাঁধেন নাই, একখানি মাত্র হলদে রঙের ময়লা কাপড় পরিয়া আছেন। হনুমান তাঁহাকে দেখিয়াই বুঝিতে পারিল যে, ইনিই সীতা। কারণ, তাহারা ঋষ্যমূক পর্বতে থাকিয়া যে মেয়েটিকে দেখিতে পাইয়াছিল, ইনি তাঁহারই মতন দেখিতে।</p>
+
+                <p>ততক্ষণে রাত্রি প্রভাত হইয়া গিয়াছে, সুতরাং তখন আর সীতার সহিত কথা বলিবার সুবিধা হইল না। তাই হনুমান আবার রাত্রির জন্য অপেক্ষা করিতে লাগিল। এদিকে সীতা বসিয়া বসিয়া কেবল কাঁদিতেছেন। ভয়াবহ রাক্ষসীরা তাঁহাকে ঘিরিয়া রহিয়াছে। তাহাদের কোনটা লম্বা, কোনটা কুঁজো, কোনটা কানা। কোনটার মুখ শুয়ারের মুখের মতন, কোনটার মুখ বাঘের মুখের মতন, কোনটার মুখ শেয়ালের মুখের মতন। কোনটার গলা হাড়গিলার গলার মতন লম্বা। কোনটার গায় এত লোম যে, দেখিলে মনে হয় যেন কম্বল পরিয়াছে। কোনটার হাতির পায়ের মতন পা, কোনটার আবার হাতির শুঁড়ের মতন শুঁড়ও, আবার কোনটার জিহ্বা লক-লক করিয়া ঝুলিতেছে। চারিধারে এইসকল রাক্ষসী অস্ত্রশস্ত্র লইয়া দাঁড়াইয়া আছে। তাহাদের মাঝখানে সীতা সেই শিংশপা গাছের তলায় বসিয়া কেবলই কাঁদিতেছেন।</p>
+
+                <p>তারপর যখন অনেক রাত্রি হইল, তখন রাবণ সেখানে আসিল। সে আসিয়া সীতাকে খুশী করিবার জন্য কতই মিষ্ট কথা কহিল, আবার কত লোভও দেখাইল। কিন্তু সীতা তাহার কোন কথাই শুনিলেন না। তিনি তাহাকে বলিলেন, “ওরে দুষ্ট, তুমি যেমন লোক, রাম-লক্ষ্মণ আসিয়া তোমাকে তেমনি সাজা দিবেন। যদি তুমি ভাল চাহ, এখনই আমাকে ফিরাইয়া দিয়া রামকে সন্তুষ্ট কর; নতুবা তোমার আর রক্ষা নাই। তুমি তো মরিবেই, তোমার লঙ্কায় আর একটি লোকও বাঁচিয়া থাকিবে না।”</p>
+
+                <p>এ কথায় রাবণ ভয়াবহ রাগিয়া বলিল, “আমি আর দু-মাস দেখিব। তাহার পরে যদি তুমি আমার সঙ্গে ভাল করিয়া কথা না বল, তবে তোমাকে কাটিয়া রাঁধিয়া খাইব!”</p>
+
+                <p>সীতা বলিলেন, “আমার এমন ক্ষমতা আছে যে, আমি তোমাকে এখনি ভস্ম করিতে পারি। কেবল রাম আমাকে অনুমতি দেন নাই বলিয়া চুপ করিয়া আছি। তুমি কুবেরের ভাই আর নিজে এমন বীর, তুমি কেন রামকে ফাঁকি দিয়া আমাকে লইয়া আসিলে?”</p>
+
+                <p>রাবণ দেখিল যে, সীতা কিছুতেই তাহার কথায় সন্তুষ্ট হইতেছেন না। তখন সে রাক্ষসীদিগকে আরো বেশী করিয়া সীতাকে বুঝাইতে বলিয়া চলিয়া গেল।</p>
+
+                <!-- SCENE 5: RAVANA THREATENING SITA IN ASHOKA VATIKA -->
+                <div class="story-illustration" data-scene-slot="scene_5"></div>
+
+                <p>রাবণ গেলে পরে রাক্ষসীরা আসিয়া সীতাকে বকিতে লাগিল। একজন বলিল, “তোমার মতন এত বোকা তো দেখি নাই! এমন রাজা রাবণ, তাহাকে তুমি ভালবাসিতে চাহ না!” আর একজন বলিল, “আমার কথা শোন, তোমার জেদ ছাড়িয়া দাও। তাহা হইলে তুমি সকলের রানী হইবে।” বিকটা বলিল, “তুই অভাগী রাবণকে কেন ভালবাসিবি না?” দুর্মুখী বলিল, “আমাদের কথা রাখ, নহিলে তোকে মারিয়া ফেলিব!”</p>
+
+                <p>কিন্তু সীতা ইহাদের কোন কথাতেই কান দিলেন না। তাহা দেখিয়া রাক্ষসীরা নিজ নিজ ঠোঁট চাটিতে চাটিতে কুড়াল লইয়া তাঁহাকে ভয় দেখাইতে লাগিল। নিম্বোদরী বলিল, “তোকে খাইব!” চণ্ডোদরী বলিল, “এটাকে মারিয়া ইহার যকৃত, প্লীহা ও বুক সব চিবাইয়া খাইব!”</p>
+
+                <p>সীতা বলিলেন, “তোমরা এখনই আমাকে মারিয়া খাইয়া ফেল। আমার বাঁচিয়া কী কাজ?” রাক্ষসীরা বলিল, “আর দুই মাস থাক, তারপর তোর মাংস ছিঁড়িয়া খাইব।”</p>
+
+                <p>এমন সময় ত্রিজটা নামে এক বুড়ী রাক্ষসী সেখানে আসিয়া বলিল, “তোমরা সীতাকে কষ্ট দিও না। আজ আমি বড় ভয়াবহ স্বপ্ন দেখিয়াছি। বোধহয় রাবণ মরিয়া যাইবে আর লঙ্কাও ছারখার হইবে। তোমরা সীতাকে বকিয়াছ, এখন ইহার পায়ে ধরিয়া ক্ষমা চাহ। তাহা হইলে হয়তো তিনি তোমাদিগকে ক্ষমা করিবেন।”</p>
+
+                <p>সীতা বলিলেন, “ত্রিজটা, তোমার কথা সত্য হইলে আমি তোমাদিগকে ক্ষমা করিব।” এই কথা বলিয়া তিনি আবার কাঁদিতে লাগিলেন।</p>
+
+                <p>হনুমান শিংশপা গাছে বসিয়া সবই দেখিয়াছে, আর মনে মনে ভাবিতেছে, কী করিয়া সীতাকে একটু শান্ত করিবে। সে একটু নামিয়া সীতার আর একটু কাছে আসিয়া আস্তে আস্তে মিষ্ট কথায় বলিতে লাগিল, “মহারাজ দশরথের পুত্র রামচন্দ্র বনে আসিয়াছিলেন। সঙ্গে ছিলেন লক্ষ্মণ ঠাকুর আর মা সীতা। দুষ্ট রাবণ রামকে ফাঁকি দিয়া সীতাকে লইয়া আসিল। রাম তাঁহাকে খুঁজিতে খুঁজিতে আসিয়া সুগ্রীবের সহিত বন্ধুতা করিলেন। তারপর সীতার সন্ধান করিবার জন্য সুগ্রীব আমাদিগকে পাঠাইলেন। কত দেশে, কত বনে আমরা সীতা মাকে খুঁজিয়াছি। শেষে সম্পাতি পাখির কথায় সাগর পার হইয়া, এখানে আসিয়া বুঝি মায়ের দেখা পাইলাম!” এই বলিয়া হনুমান চুপ করিল।</p>
+
+                <p>হনুমানের কথায় সীতা আশ্চর্য হইয়া চারিদিকে চাহিয়া দেখিতে লাগিলেন। দেখিলেন, একটি নিতান্ত ছোট বানর গাছের ডালে বসিয়া তাঁহাকে নমস্কার করিতেছে। তাহার গায়ের রঙ অশোক ফুলের মতন লাল, চোখ সোনালী, পরনে সাদা কাপড়। ইহা দেখিয়া প্রথমে সীতার বড় ভয় হইল। কিন্তু শেষে অনেক ভাবিয়া তিনি বলিলেন, “হে দেবতা বৃহস্পতি, হে ব্রহ্মা, হে ইন্দ্র, হে অগ্নি, দোহাই আপনাদের! এই বানর যাহা বলিতেছে তাহা সত্য হউক!”</p>
+
+                <p>তখন হনুমান গাছ হইতে নামিয়া সীতাকে প্রণাম করিয়া বলিল, “আপনি কে মা? কেনই বা এই বনে থাকিয়া এত দুঃখ করিতেছেন? আপনি যদি রামের সীতা হন, তবে আমার কথার উত্তর দিন।”</p>
+
+                <p>এই কথা শুনিয়া সীতা বলিলেন, “আমি রাজা দশরথের পুত্রবধূ। আমার পিতার নাম জনক, স্বামী রামচন্দ্র। বিমাতার কথায় রাম বনে আসিয়াছিলেন; আমি আর লক্ষ্মণ তাঁহার সঙ্গে আসিয়াছিলাম। সেখান হইতে দুষ্ট রাবণ আমাকে ধরিয়া লঙ্কায় আনিয়াছে।”</p>
+
+                <p>হনুমান সীতার সহিত ভাল করিয়া কথা কহিবার জন্য একটু একটু করিয়া কাছে আসিতে লাগিল। কিন্তু তাহাতে আবার সীতা ভয় পাইয়া বলিলেন, “হায়! ইহার সহিত কেন কথা কহিলাম? এ হয়তো সেই দুষ্ট রাবণই বানর সাজিয়া আসিয়াছে!”</p>
+
+                <p>তাহা শুনিয়া হনুমান জোড়হাতে তাঁহাকে অনেক বুঝাইল। শেষে, রামের সেই আংটিটি তাঁহার হাতে দিল।</p>
+
+                <p>আংটি দেখিয়া আনন্দে সীতার সুন্দর মুখখানি উজ্জ্বল হইয়া উঠিল, মনে আর কোন সন্দেহ রহিল না। তখন তিনি মন খুলিয়া হনুমানকে রামের সংবাদ জিজ্ঞাসা করিতে লাগিলেন। রাম লক্ষ্মণ কেমন আছেন? তাঁহারা কেন আসিয়া রাবণকে মারিয়া ফেলিতেছেন না? সীতাকে না দেখিয়া রামের শরীর বেশী রোগা হইয়া যায় নাই তো? এইরূপ কত প্রশ্নই তিনি করিলেন। রামের কথা যত জিজ্ঞাসা করেন, ততই তাঁহার আরো জিজ্ঞাসা করিতে ইচ্ছা করে।</p>
+
+                <p>হনুমান বলিল, “মা, আসুন, আপনাকে পিঠে করিয়া রামের কাছে লইয়া যাই।”</p>
+
+                <p>তাহা শুনিয়া সীতা আশ্চর্য হইয়া জিজ্ঞাসা করিলেন, “এতটুকু বানরটি হইয়া তুমি কী করিয়া আমাকে লইয়া যাইবে?”</p>
+
+                <p>হনুমান বলিল, “ইচ্ছা করিলেই, মা, আমি ঢের বড় হইতে পারি।” এই বলিয়া সে দেখিতে দেখিতে পর্বতের মতন বড় হইয়া বলিল, “মা, আপনার আশীর্বাদে রাবণ আর তাহার লোকজন ও ঘরবাড়ি-সুদ্ধ এই লঙ্কাটাকে আমি মাথায় করিয়া লইয়া যাইতে পারি। আপনার কিছু ভয় নাই। আমার পিঠে উঠিয়া বসুন।”</p>
+
+                <p>সীতা বলিলেন, “তুমি যে পারিবে তাহা বুঝিয়াছি। কিন্তু সমুদ্রের উপর দিয়া যাইবার সময় আমি নিশ্চয়ই মাথা ঘুরিয়া পড়িয়া যাইব। কাজেই আমার যাওয়া ঠিক নহে। তুমি শীঘ্র তাঁহাদিগকে এখানে লইয়া আইস।”</p>
+
+                <p>হনুমান বলিল, “মা, আপনি ঠিক বলিয়াছেন। আচ্ছা, তবে আমাকে এমন একটা কিছু জিনিস দিন, যাহা দেখিয়া রামের বিশ্বাস হইবে যে আমি যথার্থই আপনাকে দেখিয়া গিয়াছি।”</p>
+
+                <p>এ কথায় সীতা তাঁহার মাথার মণি খুলিয়া হনুমানের হাতে দিলেন। হনুমান সেই মণি লইয়া, সীতাকে প্রণাম করিয়া তাঁহার নিকট বিদায় লইল। যাইবার সময় তাঁহাকে অনেক সাহস দিয়া বলিল, “মা, আপনার কোন চিন্তা নাই। শীঘ্রই আপনার কষ্ট দূর হইবে।”</p>
+
+                <!-- DIAGRAM TYPE 4: TOKEN OF TRUST EXCHANGE LOOP (RING & CHUDAMANI) -->
+                <div class="inline-visual-widget theme-card border rounded-2xl p-5 shadow-xs font-sans">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-md bg-teal-700 text-white text-xs font-bold">নকশা ৪ • বিশ্বাস ও অভিজ্ঞান চক্র</span>
+                        <h3 class="font-serif font-bold text-base sm:text-lg">হনুমানের মাধ্যমে শ্রীরাম ও দেবী সীতার অভিজ্ঞান বিনিময়</h3>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 760 155" class="w-full min-w-[580px] h-auto">
+                            <!-- Left: Rama -->
+                            <rect x="20" y="25" width="180" height="105" rx="12" fill="#eff6ff" stroke="#1d4ed8" stroke-width="2" />
+                            <text x="110" y="55" text-anchor="middle" fill="#1e3a8a" font-size="15" font-weight="bold">শ্রীরামচন্দ্র</text>
+                            <text x="110" y="75" text-anchor="middle" fill="#1d4ed8" font-size="11">কিষ্কিন্ধ্যা হইতে</text>
+                            <text x="110" y="92" text-anchor="middle" fill="#1d4ed8" font-size="11">নামাঙ্কিত আংটি প্রেরণ</text>
+                            <text x="110" y="114" text-anchor="middle" fill="#1e40af" font-size="10" font-weight="bold">(অশোকবনে সন্দেহ নিরসন)</text>
+
+                            <!-- Center: Hanuman -->
+                            <circle cx="380" cy="77" r="46" fill="#c2410c" />
+                            <text x="380" y="72" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">দূত হনুমান</text>
+                            <text x="380" y="90" text-anchor="middle" fill="#ffedd5" font-size="10">বিশ্বাসের সেতুবন্ধন</text>
+
+                            <!-- Right: Sita -->
+                            <rect x="560" y="25" width="180" height="105" rx="12" fill="#fff1f2" stroke="#be123c" stroke-width="2" />
+                            <text x="650" y="55" text-anchor="middle" fill="#881337" font-size="15" font-weight="bold">দেবী সীতা</text>
+                            <text x="650" y="75" text-anchor="middle" fill="#be123c" font-size="11">অশোকবন হইতে</text>
+                            <text x="650" y="92" text-anchor="middle" fill="#be123c" font-size="11">মাথার মণি প্রদান</text>
+                            <text x="650" y="114" text-anchor="middle" fill="#9f1239" font-size="10" font-weight="bold">(প্রত্যাবর্তনে রামের সান্ত্বনা)</text>
+
+                            <!-- Top Arrow: Ring -->
+                            <path d="M 205 52 L 328 52" stroke="#1d4ed8" stroke-width="2.5" />
+                            <polygon points="326,47 334,52 326,57" fill="#1d4ed8" />
+                            <path d="M 432 52 L 552 52" stroke="#1d4ed8" stroke-width="2.5" />
+                            <polygon points="550,47 558,52 550,57" fill="#1d4ed8" />
+                            <rect x="225" y="18" width="100" height="22" rx="6" fill="#dbeafe" />
+                            <text x="275" y="33" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="bold">রামের আংটি</text>
+
+                            <!-- Bottom Arrow: Chudamani -->
+                            <path d="M 555 104 L 432 104" stroke="#be123c" stroke-width="2.5" />
+                            <polygon points="434,99 426,104 434,109" fill="#be123c" />
+                            <path d="M 328 104 L 208 104" stroke="#be123c" stroke-width="2.5" />
+                            <polygon points="210,99 202,104 210,109" fill="#be123c" />
+                            <rect x="435" y="116" width="105" height="22" rx="6" fill="#ffe4e6" />
+                            <text x="487" y="131" text-anchor="middle" fill="#881337" font-size="11" font-weight="bold">সীতার মাথার মণি</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- SCENE 6: HANUMAN PRESENTING RING & RECEIVING CHUDAMANI -->
+                <div class="story-illustration" data-scene-slot="scene_6"></div>
+
+                <p>সীতার নিকট বিদায় লইয়া হনুমান ভাবিতে লাগিল, সীতার সন্ধান তো পাইয়াছি। এখন রাক্ষসেরা কেমন যুদ্ধ জানে, তাহার কিছু খবর লইয়া যাইতে পারিলে মন্দ হয় না।</p>
+
+                <p>এই ভাবিয়া হনুমান বিষম ধ্রুপ্-ধাপ্, দুপ্-দাপ্, চড়-চড়, মড়-মড় শব্দে সেই সুন্দর অশোক বনটি ভাঙিতে আরম্ভ করিল। দেখিতে দেখিতে সে সেই বনের এমন দুর্দশা করিল যে, আগুন দিয়া পোড়াইলেও তাহার চেয়ে বেশী হয় না। এইরূপে সমস্ত বাগানটিকে ছারখার করিয়া, সে একটি সিংহ-দরজার উপরে বসিয়া দেখিতে লাগিল, রাক্ষসেরা তখন কী করে।</p>
+
+                <p>এদিকে রাক্ষসেরা বন ভাঙার শব্দে সেখানে আসিয়া দেখিল যে, হনুমান তাহার কাজ শেষ করিয়া সিংহ-দরজায় চড়িয়া গর্জন করিতেছে। তখন তাহারা ঊর্ধ্বশ্বাসে গিয়া রাবণকে বলিল, “মহারাজ, একটা ভয়ঙ্কর বানর আসিয়া অশোক বন লণ্ডভণ্ড করিয়াছে! বোধহয় সে রামের লোক, কেননা সে সীতার সহিত কথা কহিয়াছে আর তিনি যেখানে আছেন সে জায়গাটুকু ভাঙে নাই।”</p>
+
+                <p>এ কথা শুনিয়া রাবণ রাগে তাহার কুড়ি চোখ লাল আর কুড়ি পাটি দাঁত কড়-মড় করিয়া তখনি হুকুম দিল, “শীঘ্র ওটাকে বাঁধিয়া আন।”</p>
+
+                <p>হুকুম পাওয়ামাত্রই বড় বড় রাক্ষসেরা মহা তেজের সহিত হনুমানকে বাঁধিয়া আনিতে চলিল। তাহাদিগকে দেখিয়া হনুমান সেই সিংহ-দরজার বিশাল হড়কাটা হাতে লইয়া বলিল, “জয় রামচন্দ্রের জয়!”</p>
+
+                <p>তারপর আর কয়েক মুহূর্তের মধ্যে সে রাক্ষসগুলির মাথা গুঁড়া করিয়া আবার সেই সিংহ-দরজায় উঠিয়া ভাল মানুষের মতন বসিয়াছে—যেন সে কিছুই জানে না।</p>
+
+                <p>খানিক পরে তাহার মনে হইল যে, ঐ যে পাহাড়ের মতন বড় বাড়িটা দেখা যাইতেছে, সেটাকে ভাঙিতে পারিলে তো বেশ হয়! যেমন কথা তেমনি কাজ। অমনি সেই বাড়িটাকে চুরমার করিয়া হনু আবার সিংহ-দরজায় উঠিয়া বসিয়া আছে।</p>
+
+                <p>ততক্ষণে অসংখ্য পাহারাওয়ালা অস্ত্রশস্ত্র লইয়া সেখানে আসিয়া উপস্থিত হইল। হনুমানও আর কিছু না পাইয়া, সেই ভাঙা বাড়ির একটা সোনার থাম লইয়াই সে সকল পাহারাওয়ালাকে পিষিয়া দিল।</p>
+
+                <p>এদিকে রাবণ জাম্বুমালীকে যুদ্ধে পাঠাইয়াছেন। কিন্তু তাহার বুক পরিঘের ঘায় ভাঙিতে হনুমানের অধিক সময় লাগিল না। তারপর মন্ত্রীর ছেলেরা যুদ্ধ করিতে আসিয়াছিল। তাহাদিগকেও হনুমান কয়েকটি কিল চড়েই শেষ করিয়া আবার সেই সিংহ-দরজায় উঠিয়া বসিয়া রহিল।</p>
+
+                <p>এইরূপে হনুমান লঙ্কায় যে কী ভয়াবহ কাণ্ড বাধাইল তাহা কী বলিব! বড় বড় বীরেরা যুদ্ধ করিতে আসে আর হনু তাহাদিগকে গুঁড়া করিয়া দেয়। ঘোড়া দিয়া ঘোড়া মারে, হাতি দিয়া হাতি মারে, রাক্ষস দিয়া রাক্ষস মারে!</p>
+
+                <p>দুর্ধর, প্রঘস, বিরূপাক্ষ, ভাসকর্ণ আর যূপাক্ষ, ইহাদের এক এক জন অসাধারণ যোদ্ধা। হনুমান দুর্ধরের রথের উপর খালি লাফাইয়া পড়িয়াই রথ আর ঘোড়া-সুদ্ধ তাহাকে থেঁৎলা করিয়া দিল। তারপর শালগাছ দিয়া বিরূপাক্ষ ও যূপাক্ষকে শেষ করা, পর্বতের চূড়া দিয়া প্রঘস ও ভাসকর্ণকে পেষা, আর এটাতে ওটাতে ঠোকাঠুকি করিয়া সঙ্গের রাক্ষসগুলির মাথা ফাটানো, এ সকল তো হনুর পক্ষে কেবল খেলা! সে-কাজ সে চক্ষের পলকে সারিয়া আবার সেই সিংহ-দরজায় উঠিয়া বসিল।</p>
+
+                <p>ইহার পর রাবণের পুত্র অক্ষ আট ঘোড়ার রথে চড়িয়া যুদ্ধ করিতে আসিল। সে প্রথমে অনেক বাণ মারিয়া হনুমানকে একটু ব্যস্ত করিয়াই তুলিয়াছিল কিন্তু তাহার পরেই হনুমান এক চড়ে তাহার রথের আটটা ঘোড়াকে, আর আট কিল মারিয়া রথখানিকে গুঁড়া করিয়া দিল। তখন অক্ষ রথ হইতে না নামিয়া আর যায় কোথা? আর হনুও তখন তাহার পা ধরিয়া তাহাকে মাটির উপর এমনি এক আছাড় দিল যে, তাহাতেই বেচারা একেবারে চুরমার!</p>
+
+                <p>অক্ষের মৃত্যুর কথা শুনিয়া রাবণ তাহার বড় ছেলে ইন্দ্রজিৎকে যুদ্ধে পাঠাইয়া দিল। ইন্দ্রজিতের মতন যোদ্ধা লঙ্কায় আর কেহ ছিল না। কিন্তু সে আসিয়াও প্রথমে হনুমানের কিছু করিতে পারে নাই। আর, কী করিয়াই বা পারিবে? বাণ আসিবার আগেই হনুমান সরিয়া বসিয়া থাকে, কাজেই তাহা আর তাঁহার গায় লাগিতে পারে না। তাহা দেখিয়া ইন্দ্রজিৎ রাগের ভরে একেবারে ব্রহ্মাস্ত্র ছাড়িয়া দিল। ব্রহ্মা তাহাকে সেই অস্ত্র দিয়াছিলেন। সে অস্ত্রকে কেহ আটকাইতে পারে না; কাজেই হনুমানও তাহা আটকাইতে পারিল না। আবার হনুমানকে ব্রহ্মা বর দিয়াছিলেন যে, কোন অস্ত্রেই তাহার মৃত্যু হইবে না। সুতরাং, ব্রহ্মাস্ত্রও তাহাকে মারিতে না পারিয়া, খালি বাঁধিয়া ফেলিল।</p>
+
+                <!-- DIAGRAM TYPE 5: ASHOKA VATIKA BATTLE LADDER BRACKET -->
+                <div class="inline-visual-widget theme-card border rounded-2xl p-5 shadow-xs font-sans">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-md bg-slate-800 text-white text-xs font-bold">নকশা ৫ • অশোকবন সমর-তালিকা</span>
+                        <h3 class="font-serif font-bold text-base sm:text-lg">সিংহ-দরজায় বসিয়া হনুমানের রাক্ষস বাহিনী সংহারের ক্রম</h3>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div class="theme-accent border rounded-xl p-3">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-700 dark:text-orange-300">১ম ধাপ • কিঙ্কর বাহিনী</span>
+                            <h4 class="font-bold text-sm mt-1">হড়কা ও সোনার থামে বধ</h4>
+                            <p class="text-xs theme-text-muted mt-0.5">সিংহ-দরজার বিশাল হড়কা ও ভাঙা প্রাসাদের সোনার থাম দিয়া অসংখ্য প্রহরী নিধন।</p>
+                        </div>
+                        <div class="theme-accent border rounded-xl p-3">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-700 dark:text-orange-300">২য় ধাপ • জম্বুমালী ও মন্ত্রিপুত্রগণ</span>
+                            <h4 class="font-bold text-sm mt-1">পরিঘ ও কিল-চড়ে বধ</h4>
+                            <p class="text-xs theme-text-muted mt-0.5">বীর জম্বুমালী এবং রাবণের মন্ত্রীদের সাহসী পুত্রদিগকে একাই পরাভূত করেন।</p>
+                        </div>
+                        <div class="theme-accent border rounded-xl p-3">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-orange-500/20 text-orange-700 dark:text-orange-300">৩য় ধাপ • পঞ্চ সেনাপতি</span>
+                            <h4 class="font-bold text-sm mt-1">দুর্ধর, প্রঘস, বিরূপাক্ষ, ভাসকর্ণ, যূপাক্ষ</h4>
+                            <p class="text-xs theme-text-muted mt-0.5">শালগাছ, পর্বতচূড়া ও রথের উপরে লাফাইয়া পড়িয়া পাঁচ মহাবীরকে চূর্ণ করেন।</p>
+                        </div>
+                        <div class="theme-accent border rounded-xl p-3">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-rose-500/20 text-rose-700 dark:text-rose-300">৪র্থ ধাপ • রাজপুত্র অক্ষকুমার</span>
+                            <h4 class="font-bold text-sm mt-1">আট ঘোড়ার রথ গুঁড়া</h4>
+                            <p class="text-xs theme-text-muted mt-0.5">রাবণপুত্র অক্ষের রথ চুরমার করিয়া পা ধরিয়া মাটিতে আছাড় মারিয়া বধ করেন।</p>
+                        </div>
+                        <div class="theme-accent border rounded-xl p-3 sm:col-span-2">
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">৫ম ধাপ • মহাবীর ইন্দ্রজিৎ</span>
+                            <h4 class="font-bold text-sm mt-1">ব্রহ্মাস্ত্রের সম্মানার্থে স্বেচ্ছায় বন্দিত্ব বরণ</h4>
+                            <p class="text-xs theme-text-muted mt-0.5">ব্রহ্মার বরে অবধ্য হইয়াও ব্রহ্মাস্ত্রের মর্যাদা রাখিতে এবং রাবণের সহিত সাক্ষাৎ করিতে হনুমান বন্দী হন।</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SCENE 7: HANUMAN DESTROYING ASHOKA VATIKA & WARRIORS -->
+                <div class="story-illustration" data-scene-slot="scene_7"></div>
+
+                <p>ব্রহ্মাস্ত্রে বাঁধা পড়িয়া হনুমান ভাবিল, “বেশ হইয়াছে! এখন এরা আমাকে রাবণের কাছে লইয়া যাইবে, আর আমিও তাহার সহিত দুটা কথাবার্তা কহিতে পারিব।”</p>
+
+                <p>হনুমান বাঁধা পড়িয়াছে দেখিয়া রাক্ষসেরা আনন্দে নাচিতে লাগিল। তাহারা মোটা মোটা দড়ি আনিয়া তাহাকে তো শক্ত করিয়া বাঁধিলই, তাহা ছাড়া তাহাদের যতদূর সাধ্য গালি দিতে আর ভেঙচাইতেও ছাড়িল না। হনুমান কিছুই করে না, খালি চেঁচাইতেছে।</p>
+
+                <p>এদিকে কিন্তু ব্রহ্মাস্ত্রের বাঁধন খুলিয়া গিয়াছে। কারণ, সে বাঁধন এমনি রকমের যে, তাহার উপর আবার দড়ি দিয়া বাঁধিতে গেলে তাহা আপনি খুলিয়া যায়। যাহা হউক, বাঁধন যে খুলিয়া গিয়াছে, এ কথা হনুমান রাক্ষসদিগকে জানিতে দিল না। ইন্দ্রজিৎ টের পাইল বটে, কিন্তু অন্য রাক্ষসেরা তাহার কিছুই বুঝিল না। তাহারা মনে করিল, বাঃ, খুব মজবুত করিয়া বাঁধিয়াছি! তারপর ‘হেঁইয়ো! হেঁইয়ো!’ করিয়া তাহারা হনুমানকে মারিতে মারিতে রাবণের সভায় লইয়া চলিল।</p>
+
+                <p>সেখানে রাক্ষসেরা তাহাকে দেখিয়া কী আশ্চর্যই হইল! কেহ বলিল, “আরে, এটা এখানে কী করিতে আসিল?” কেহ বলিল, “এটাকে মারিয়া ফেল।” কেহ বলিল, “পোড়াইয়া ফেল!” কেহ বলিল, “খাইয়া ফেল!” এই বলিয়া তাহারা হনুমানকে লইয়া টানাটানি করিতে লাগিল।</p>
+
+                <p>হনুমান কিছু বলে না। সে কেবল ক্রমাগত রাবণকে আর তাহার সভার ঘরখানি চাহিয়া দেখিতেছে। মণি-মানিকের কাজ করা স্ফটিকের সিংহাসনে রাবণ বসিয়া আছে। তাহার দশ মাথায় দশটি ঝকঝকে সোনার মুকুট। শরীরটি কুচকুচে কালো, তাহাতে রক্তচন্দন মাখানো, তাহার উপর সোনার হার। এক একটা মুখ যেন এক একটা জ্বালা! তাহাতে আবার দাঁতগুলি ধারালো আর ঠোঁটগুলি ঝুলিয়া পড়িয়াছে। হনুমান তাহাকে দেখিয়াই মনে মনে ভাবিল যে, এ ব্যক্তি যেমন-তেমন বীর নহে!</p>
+
+                <p>এদিকে রাক্ষসেরা হনুমানকে কত কথাই জিজ্ঞাসা করিতেছে—“তুই কোথা হইতে আসিয়াছিস?” “এখানে আসিলি কী করিতে?” “বন ভাঙিলি কেন?” “কে তোকে পাঠাইয়াছে?” “ঠিক করিয়া বল্, তাহা হইলে এখনি তোকে ছাড়িয়া দিব, মিথ্যা কহিলে মারিয়া ফেলিব!”</p>
+
+                <p>তাহা শুনিয়া হনুমান রাবণকে বলিল, “রাজা রাবণ, আমি তোমাকে দেখিতে লঙ্কায় আসিয়াছিলাম। সহজে তোমার দেখা না পাইয়া বন ভাঙিয়াছি। তাহাতে রাক্ষসেরা আমার সঙ্গে যুদ্ধ করিতে আসিল, কাজেই আমিও তাহাদিগকে মারিয়াছি। আমি রামের দূত, পবনের পুত্র, আমার নাম হনুমান। তোমার ধনজন এত আছে, তোমার কি এমন অন্যায় কাজ করা উচিত? তোমার ভালোর জন্যই বলিতেছি, সীতাকে রাখিও না; তাহা হইলে তোমার প্রাণ যাইবে। কী বলিব, রাম আমাকে অনুমতি দেন নাই, নহিলে আমি এখনি তোমার লঙ্কা গুঁড়া করিয়া রাখিয়া যাইতাম।”</p>
+
+                <p>তখন রাবণ তাহার লাল লাল কুড়িটা চোখ ঘুরাইয়া বলিল, “কোথায় জল্লাদ সকল, কাট্ তো এটাকে!” কিন্তু বিভীষণ তাহাকে বারণ করিল।</p>
+
+                <p>বিভীষণ রাবণের ছোট ভাই সে অতি বুদ্ধিমান লোক। সে বলিল, “মহারাজ, করেন কী? দূতকে কি কখনও মারিতে আছে? তাহাতে যে ভয়াবহ পাপ! দূতকে চাবুক মারা যায়, তাহার মাথা মুড়াইয়া দেওয়া যায়, শরীরের কোন স্থান খোঁড়া করিয়াও দেওয়া যায়, কিন্তু তাহাকে মারা কখনই হইতে পারে না। আর এটাকে মারিয়া ফেলিলে খবর লইয়া কে যাইবে? তাহা হইলে রাম লক্ষ্মণই বা কী করিয়া এখানে আসিবে, আর রাক্ষসেরাই বা কী করিয়া তাহাদিগকে মারিয়া নিজেদের বাহাদুরি দেখাইবে!”</p>
+
+                <p>বিভীষণের কথা শুনিয়া রাবণ বলিল, “বিভীষণ, ঠিক বলিয়াছ। ইহাকে মারিয়া কাজ নাই। এই দুষ্টের লেজ পোড়াইয়া দাও, তাহা হইলে দেশে গিয়া আর মুখ দেখাইতে পারিবে না!”</p>
+
+                <!-- SCENE 8: HANUMAN IN RAVANA'S COURT -->
+                <div class="story-illustration" data-scene-slot="scene_8"></div>
+
+                <p>তখন রাক্ষসেরা বোঝা বোঝা নেকড়া আনিয়া হনুমানের লেজে জড়াইতে লাগিল। যত জড়ায় হনুমানের লেজ ততই বড় হয়, আর বেশী নেকড়া লাগে। লঙ্কার নেকড়া ফুরাইয়া যাইবার গতিক আর-কি! নেকড়া জড়ান হইলে তাহারা তাহাতে তেল ঢালিয়া আগুন ধরাইয়া দিল।</p>
+
+                <p>সেই লেজের আগুন দিয়া হনুমান যে কী কাণ্ড করিবে, তাহা আগে জানিলে কখনই তাহারা এমন করিয়া তাহাতে আগুন ধরাইত না। হনুমান প্রথমেই তো সেই জ্বলন্ত লেজটি ঘুরাইয়া রাক্ষসদিগকে মারিতে আরম্ভ করিল। যত মারে রাক্ষসেরাও ততই বেশী করিয়া তাহাকে বাঁধে, আর তাহাকে দেখিয়া ছেলে বুড়া স্ত্রীলোকেরা হাততালি দিয়া হাসে। এইরূপ করিয়া রাক্ষসেরা লঙ্কার গলি গলি হনুমানকে লইয়া তামাসা দেখাইতে লাগিল। অবশ্য, এ খবর সীতার কাছে পৌঁছিতে অধিক বিলম্ব হইল না। তাহা শুনিয়া সীতা মনে মনে বলিলেন, “হে দেবতা অগ্নি, আমি যদি কোন পুণ্য কাজ করিয়া থাকি তবে তুমি হনুমানকে পোড়াইও না।”</p>
+
+                <p>এদিকে হনুমান ভাবিতেছে, “কী আশ্চর্য! আমার লেজে এত আগুন, তবু তাহাতে জ্বালা নাই কেন? আগুন যেন আমার কাছে হিমের মতন লাগিতেছে! বুঝিয়াছি, আমার পিতা পবন, আর রাম এবং সীতা, ইহাদের দয়াতেই এইরূপ হইয়াছে।”</p>
+
+                <p>তখন সে মুহূর্তের মধ্যে তাহার শরীরটাকে খুব ছোট করিয়া ফেলিল। তাহাতে বাঁধনের দড়িগুলি আপনা হইতে খুলিয়া পড়ায় রাক্ষসেরা আর তাহাকে ধরিয়া রাখিতে পারিল না।</p>
+
+                <p>বাঁধন ঝাড়িয়া ফেলিয়া হনুমান ভাবিল, “এখন কী করি? সমুদ্র ডিঙাইয়া, বন ভাঙিয়া, রাক্ষস অনেক মারিয়াছি। এখন এই লেজের আগুন দিয়া এইসকল ঘর দুয়ার পোড়াইতে পারিলেই কাজ শেষ হয়।”</p>
+
+                <p>যেই এই কথা মনে করা, অমনি এক লাফে একেবারে ঘরের চালে গিয়া উঠা। তারপর ঘর হইতে ঘরে, সেখান হইতে বাগানে, বাগান হইতে আবার ঘরের ছাদে, এইরূপ করিয়া হনুমান লঙ্কায় আগুন লাগাইয়া ফিরিতে লাগিল। আগুন যতই জ্বলিয়া উঠিল, বাতাসও ততই ছুটিয়া চলিল, আর হনুমানও ততই মনের সুখে গর্জন করিতে লাগিল।</p>
+
+                <p>সেদিন লঙ্কায় কী সর্বনাশই উপস্থিত হইয়াছিল! যেদিকে চাহিয়া দেখা যায়, সেইদিকেই আগুন দাউ-দাউ করিয়া জ্বলিতেছে। ধোঁয়ায় আকাশ অন্ধকার, রাক্ষসেরা যে পথ দেখিয়া পলাইবে, তাহারও জো নাই। চারিদিকে কেবল বাতাসের শোঁ-শোঁ, পোড়া কাঠ ফাটার পটপট, বাড়িঘর পড়ার মড়-মড়, আর রাক্ষসদিগের হায় হায়! বেচারারা পাগলের মতন ছুটাছুটি করিতেছে আর বলিতেছে, “হায় হায়! সর্বনাশ হইল!” “বাবা গো! এটা কী আসিল!” ছেলে বুড়া স্ত্রী পুরুষ কত রাক্ষস যে পুড়িয়া মরিল, তাহার লেখাজোখা নাই!</p>
+
+                <!-- DIAGRAM TYPE 6: LANKA DAHAN CAUSE-EFFECT & PROTECTION DIAGRAM -->
+                <div class="inline-visual-widget theme-card border rounded-2xl p-5 shadow-xs font-sans">
+                    <div class="flex items-center gap-2 mb-3">
+                        <span class="px-2.5 py-0.5 rounded-md bg-orange-700 text-white text-xs font-bold">নকশা ৬ • লঙ্কাদহন কারণ ও ফলাফল চক্র</span>
+                        <h3 class="font-serif font-bold text-base sm:text-lg">অগ্নির শীতলতা ও স্বর্ণলঙ্কা ভস্মীভূত হওয়ার ঘটনাক্রম</h3>
+                    </div>
+                    <div class="w-full overflow-x-auto">
+                        <svg viewBox="0 0 800 185" class="w-full min-w-[620px] h-auto">
+                            <!-- Left Cause -->
+                            <rect x="10" y="20" width="220" height="145" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="1.5" />
+                            <text x="120" y="45" text-anchor="middle" fill="#9a3412" font-size="13" font-weight="bold">ত্রিবিধ আশীর্বাদ (হনুমান অক্ষত)</text>
+                            <text x="120" y="68" text-anchor="middle" fill="#7c2d12" font-size="11">১. দেবী সীতার সতীত্বের প্রার্থনা</text>
+                            <text x="120" y="88" text-anchor="middle" fill="#7c2d12" font-size="11">২. পিতা পবনদেবের স্নেহ</text>
+                            <text x="120" y="108" text-anchor="middle" fill="#7c2d12" font-size="11">৩. শ্রীরামচন্দ্রের অমোঘ কৃপা</text>
+                            <text x="120" y="138" text-anchor="middle" fill="#c2410c" font-size="11" font-weight="bold">ফল: লেজের আগুন হিমের মতন শীতল!</text>
+
+                            <!-- Arrow 1 -->
+                            <line x1="235" y1="92" x2="275" y2="92" stroke="#ea580c" stroke-width="3" />
+                            <polygon points="273,86 283,92 273,98" fill="#ea580c" />
+
+                            <!-- Center Action -->
+                            <rect x="288" y="20" width="225" height="145" rx="12" fill="#c2410c" />
+                            <text x="400" y="48" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="bold">লঙ্কাদহন অভিযান</text>
+                            <text x="400" y="72" text-anchor="middle" fill="#ffedd5" font-size="11">ক্ষুদ্র রূপ ধরিয়া বাঁধন মুক্তি</text>
+                            <text x="400" y="92" text-anchor="middle" fill="#ffedd5" font-size="11">ঘর হইতে ঘরে, ছাদ হইতে বাগানে</text>
+                            <text x="400" y="112" text-anchor="middle" fill="#ffedd5" font-size="11">দাউ-দাউ করিয়া অগ্নিসংযোগ</text>
+                            <text x="400" y="140" text-anchor="middle" fill="#fde047" font-size="11" font-weight="bold">পবনের বেগে সমগ্র লঙ্কা ছারখার</text>
+
+                            <!-- Arrow 2 -->
+                            <line x1="518" y1="92" x2="558" y2="92" stroke="#15803d" stroke-width="3" />
+                            <polygon points="556,86 566,92 556,98" fill="#15803d" />
+
+                            <!-- Right Outcome -->
+                            <rect x="570" y="20" width="220" height="145" rx="12" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5" />
+                            <text x="680" y="45" text-anchor="middle" fill="#14532d" font-size="13" font-weight="bold">সুরক্ষিত স্থান ও সমাপ্তি</text>
+                            <text x="680" y="68" text-anchor="middle" fill="#166534" font-size="11">• সমুদ্রের জলে লেজের আগুন নির্বাপণ</text>
+                            <text x="680" y="88" text-anchor="middle" fill="#166534" font-size="11">• অশোকবনে দেবী সীতা সম্পূর্ণ অক্ষত</text>
+                            <text x="680" y="108" text-anchor="middle" fill="#166534" font-size="11">• বিভীষণের গৃহ অদগ্ধ</text>
+                            <text x="680" y="138" text-anchor="middle" fill="#15803d" font-size="11" font-weight="bold">অরিষ্ট পর্বত হইতে প্রত্যাবর্তন যাত্রা</text>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- SCENE 9: BURNING OF LANKA -->
+                <div class="story-illustration" data-scene-slot="scene_9"></div>
+
+                <p>হনুমান তাহার লেজের আগুন সমুদ্রের জল দিয়া সহজেই নিবাইয়াছিল। কিন্তু লঙ্কার সে সর্বনেশে আগুন কেহই নিবাইতে পারিল না। সেদিন আগুনের তামাসা দেখিয়া হনুমানের মনে বড়ই আনন্দ হইয়াছিল।</p>
+
+                <p>কিন্তু তাহার আনন্দ অধিকক্ষণ রহিল না। এতক্ষণ সে লঙ্কা পোড়াইতে ব্যস্ত ছিল, তাই সীতার কথা তাহার মনে হয় নাই। তাঁহার কথা মনে হইবামাত্রই সে ভয়ে আর দুঃখে অস্থির হইয়া ভাবিতে লাগিল, হায় হায়! কী করিলাম? সীতাকে-সুদ্ধ বুঝি পোড়াইয়া মারিলাম! সে অমনি দুই লাফে গিয়া সীতার নিকট উপস্থিত হইয়া দেখিল, কী আশ্চর্য! লঙ্কা পুড়িয়া ছারখার হইয়াছে কিন্তু সীতার কিছুই হয় নাই! ইহাতে হনুমানের যে কী আনন্দ হইল তাহা কী বলিব! তারপর সে সীতাকে অনেক সাহস দিয়া আর তাঁহার পায়ের ধূলা লইয়া সেখান হইতে বিদায় হইল।</p>
+
+                <p>লঙ্কার কাছেই অরিষ্ট পর্বত। হনুমান সীতার নিকট বিদায় লইয়া সেই পর্বতে গিয়া উঠিল। তাহার মনে হইল যে, সেখান হইতে লাফ দিলে সমুদ্র পার হওয়ার সুবিধা হইবে।</p>
+
+                <p>এদিকে হনুমানের সঙ্গের বানরেরা সমুদ্রের ধারে অপেক্ষা করিতেছে। তাহারা কেবল ভাবিতেছে, কখন হনুমান ফিরিয়া আসিবে। এমন সময় দূর হইতে তাহারা তাহার গর্জন এবং শোঁ শোঁ শব্দ শুনিতে পাইল। তাহা শুনিয়া জাম্ববান বলিল, “নিশ্চয় হনুমান সীতার সন্ধান পাইয়াছে; নহিলে এত চেঁচাইবে কেন?”</p>
+
+                <p>জাম্ববানের কথায় বানরেরা আনন্দে লাফালাফি করিতে লাগিল। তাহাদের কেহ গাছে চড়ে, লেজ নাড়ে, কেহ কাপড় উড়ায়, আবার কেহ কেহ মাথা তুলিয়া খালি হনুমানের পথের দিকে চাহিয়া আছে। এমন সময় হনুমান ঝড়ের মতন ছুটিয়া আসিয়া ঢিপ করিয়া সেইখানে পড়িল।</p>
+
+                <p>তাহাকে দেখিয়া বানরেরা কি তাহাদের আনন্দ সামলাইয়া রাখিতে পারে! তাহাকে আদর আর সম্মান দেখাইতে কেহ তাহার বসিবার জন্য গাছের ডাল বিছাইয়া দেয়, কেহ ফল মূল আনিয়া দেয়, কেহ কেহ কিচিমিচি করে। অনেকে কেবল হাতজোড় করিয়া দাঁড়াইয়া আছে। হনুমান আগে জাম্ববান, অঙ্গদ প্রভৃতি গুরুজনকে প্রণাম করিয়া তারপর সীতার এবং লঙ্কার খবর সকলকে শুনাইল।</p>
+
+                <p>এতদিনে বানরদিগের মনে আবার সুখ আসিয়াছে। তাহাদের কাজ হইয়াছে, এখন সংবাদ লইয়া দেশে ফিরিবার সময় উপস্থিত। ফিরিবার পূর্বে একবার তাহারা মনে করিয়াছিল সীতাকে সঙ্গে করিয়া লইয়া যাইবে কিন্তু শেষে ভাবিয়া দেখিল যে, রামের অনুমতি ভিন্ন তাহা করা উচিত নহে। সুতরাং, তাহারা তাড়াতাড়ি কিষ্কিন্ধ্যায় ফিরিয়া চলিল।</p>
+
+                <p>তাহারা যখন কিষ্কিন্ধ্যার কাছে সুগ্রীবের মধুবনে আসিয়া উপস্থিত হইল, তখন তাহাদের উৎসাহ আর থামাইয়া রাখিতে পারিল না। অঙ্গদ বলিল, “তোমরা পেট ভরিয়া মধু খাও।” তাহা শুনিয়া বানরেরাও আর তিলমাত্র বিলম্ব করিল না। পেট ভরিয়া মধু আর ফল তো তাহারা খাইলই, তাহার উপর আবার গাছপালা ভাঙিয়া বনের দুর্দশার একশেষ করিল।</p>
+
+                <p>সুগ্রীবের মামা দধিমুখ সেই বনের প্রহরী ছিল। সে তাহাদিগকে কত বারণ করিল, কত ধমকাইল, দুই-এক জনকে মারিলও। কিন্তু বানরেরা কি তাহাতে থামে? বরং তাহারা উল্টিয়া দধিমুখেরই নানারকম দুর্দশা করিল। তাহাকে আঁচড়াইয়া কামড়াইয়া, লেজ ধরিয়া টানিয়া বেচারার আর কিছু রাখিল না।</p>
+
+                <p>তখন বেচারা কাঁদিতে কাঁদিতে সুগ্রীবের নিকট গিয়া নালিশ করিল। শুনিয়া সুগ্রীব বলিল, “মামা, তোমার কথা শুনিয়া বড় সুখী হইলাম। নিশ্চয় উহারা সীতার সন্ধান পাইয়াছে, না হইলে কি এমন পাগলামি করিতে পারে? শীঘ্র গিয়া উহাদিগকে পাঠাইয়া দাও।”</p>
+
+                <p>দধিমুখও তাহা শুনিয়া ভাবিল, “বাঃ! তাই তো, উহারা নিশ্চয় সীতার খবর আনিয়াছে!” তখন কোথায় বা গেল তাহার বেদনা, কোথায় বা গেল তাহার কান্না। সে সকল দুঃখ ভুলিয়া অমনি হনুমান প্রভৃতিকে আনিতে ছুটিয়া চলিয়াছে।</p>
+
+                <p>তাহারা আসিলে রাম লক্ষ্মণ আর সুগ্রীব সকল কথাই শুনিতে পাইলেন। হনুমান রামকে সীতার সংবাদ বলিয়া সেই মণি তাঁহার হাতে দিল। রাম মণি হাতে লইয়া বার বার তাহা দেখিতে লাগিলেন। তারপর তাহা বুকে চাপিয়া ধরিলেন, আর তাঁহার চক্ষু দিয়া ঝর-ঝর করিয়া জল পড়িতে লাগিল।</p>
+
+                <!-- SCENE 10: HANUMAN PRESENTING CHUDAMANI TO RAMA -->
+                <div class="story-illustration" data-scene-slot="scene_10"></div>
+            </div>
+        </article>
+
+        <!-- PREVIOUS & NEXT CHAPTER NAVIGATION -->
+        <nav class="hide-in-fullscreen flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-10">
+            <!-- Previous Button -->
+            <a href="4.html" class="flex-1 theme-card border rounded-2xl p-4 shadow-xs hover:shadow-md hover:border-orange-500/50 transition flex items-center gap-3 group">
+                <div class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center shrink-0 group-hover:-translate-x-1 transition-transform">
+                    <i class="fa-solid fa-arrow-left theme-brand"></i>
+                </div>
+                <div>
+                    <span class="text-xs theme-text-muted block">পূর্ববর্তী খণ্ড</span>
+                    <span class="font-serif font-bold text-base sm:text-lg">৪র্থ খণ্ড: কিষ্কিন্ধ্যাকাণ্ড</span>
+                </div>
+            </a>
+
+            <!-- Next Button -->
+            <a href="6.html" class="flex-1 theme-btn-brand rounded-2xl p-4 shadow-md hover:shadow-lg transition flex items-center justify-between gap-3 group">
+                <div class="text-left">
+                    <span class="text-xs text-orange-100 block">পরবর্তী খণ্ড পড়ুন</span>
+                    <span class="font-serif font-bold text-base sm:text-lg">৬ষ্ঠ খণ্ড: লঙ্কাকাণ্ড (১ম পর্ব)</span>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-white/20 flex items-center justify-center shrink-0 group-hover:translate-x-1 transition-transform">
+                    <i class="fa-solid fa-arrow-right text-white"></i>
+                </div>
+            </a>
+        </nav>
+
+        <!-- BOTTOM CREATOR BADGE & QR CODE -->
+        <footer class="hide-in-fullscreen">
+            <div class="theme-card border rounded-2xl p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-4 text-center sm:text-left">
+                    <div class="w-12 h-12 rounded-2xl theme-btn-brand flex items-center justify-center shrink-0 shadow-xs">
+                        <i class="fa-solid fa-user-pen text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs theme-text-muted uppercase tracking-wider font-semibold">রামায়ণ কথামৃত • ডিজিটাল আর্কাইভ</p>
+                        <h4 class="font-bold text-base sm:text-lg mt-0.5">Prepared by: <span class="theme-brand">Emam Mehedi</span></h4>
+                        <p class="text-xs theme-text-muted mt-0.5">মূল রচনা: উপেন্দ্রকিশোর রায়চৌধুরী (প্রথম প্রকাশ: ১৯৬৫)</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-3 theme-accent px-4 py-2.5 rounded-xl border">
+                    <div class="text-right">
+                        <p class="text-xs font-bold">আরও জানতে</p>
+                        <p class="text-[11px] theme-text-muted">QR কোড স্ক্যান করুন</p>
+                    </div>
+                    <img src="https://classcaddy.netlify.app/qr.fb.png" alt="Creator QR Code" onerror="this.src='https://placehold.co/80x80/c2410c/ffffff?text=QR'" class="w-14 h-14 rounded-lg border bg-white p-0.5 object-contain shadow-xs">
+                </div>
+            </div>
+        </footer>
+
+    </main>
+
+    <!-- JavaScript Application Logic, Smart Image Engine & Data Arrays -->
+    <script>
+        // ==========================================
+        // 1. MULTI-TIERED WIKIMEDIA IMAGE ENGINE
+        // ==========================================
+        const storyScenesData = {
+            hero: {
+                queries: ["Hanuman burning Lanka painting", "Lanka Dahan Hanuman Ramayana", "Hanuman tail fire Lanka"],
+                caption: "জ্বলন্ত লেজের আগুনে স্বর্ণলঙ্কা ভস্মীভূত করিয়া বীর হনুমানের আকাশপথে বিচরণ",
+                tag: "মূল দৃশ্য"
+            },
+            scene_1: {
+                queries: ["Hanuman leaping ocean Lanka", "Hanuman flying over sea Ramayana", "Hanuman Mahendra leap"],
+                caption: "মহেন্দ্র পর্বত হইতে শত যোজন সমুদ্র লঙ্ঘন করিয়া আকাশপথে হনুমানের মহাযাত্রা",
+                tag: "দৃশ্য ১ • সমুদ্র লঙ্ঘন"
+            },
+            scene_2: {
+                queries: ["Hanuman Surasa Mainaka Ramayana", "Surasa demoness Hanuman", "Hanuman ocean obstacles"],
+                caption: "সমুদ্রপথে মৈনাক পর্বতের আতিথ্য ও নাগমাতা সুরসা এবং ছায়াগ্রাহী সিংহিকা বৃত্তান্ত",
+                tag: "দৃশ্য ২ • সাগরপথের পরীক্ষা"
+            },
+            scene_3: {
+                queries: ["Hanuman Lankini gate Lanka", "Hanuman entering Lanka Ramayana", "Lankini Hanuman"],
+                caption: "লঙ্কার উত্তর সিংহ-দরজায় নগররক্ষিণী লঙ্কিনীকে পরাজিত করিয়া পুরীতে প্রবেশ",
+                tag: "দৃশ্য ৩ • লঙ্কাপুরীতে প্রবেশ"
+            },
+            scene_4: {
+                queries: ["Hanuman searching Ravana palace", "Pushpaka Vimana Lanka Ramayana", "Hanuman in Lanka"],
+                caption: "পুষ্পক রথ ও মণিমাণিক্য খচিত রাবণের প্রাসাদে তিল তিল করিয়া সীতার অন্বেষণ",
+                tag: "দৃশ্য ৪ • লঙ্কাপুরী অন্বেষণ"
+            },
+            scene_5: {
+                queries: ["Ravana threatening Sita Ashoka Vatika", "Sita Ashoka tree demonesses", "Ravana Sita Ashoka grove"],
+                caption: "অশোকবনে শিংশপা বৃক্ষতলে ক্রন্দনরত দেবী সীতাকে রাবণের ভীতি প্রদর্শন",
+                tag: "দৃশ্য ৫ • অশোকবনে সীতা"
+            },
+            scene_6: {
+                queries: ["Hanuman giving ring to Sita Ashoka Vatika", "Hanuman Sita Chudamani jewel", "Hanuman meeting Sita Ramayana"],
+                caption: "অশোকবনে দেবী সীতাকে শ্রীরামের নামাঙ্কিত আংটি প্রদান ও সীতার মাথার মণি গ্রহণ",
+                tag: "দৃশ্য ৬ • অভিজ্ঞান বিনিময়"
+            },
+            scene_7: {
+                queries: ["Hanuman destroying Ashoka Vatika", "Hanuman fighting demons Lanka", "Hanuman Indrajit Brahmastra"],
+                caption: "অশোকবন লণ্ডভণ্ড করিয়া রাবণের সেনাপতি ও পুত্র অক্ষকুমারকে বধ এবং ব্রহ্মাস্ত্রে বন্ধন",
+                tag: "দৃশ্য ৭ • অশোকবন ভঙ্গ"
+            },
+            scene_8: {
+                queries: ["Hanuman in Ravana court tail coil", "Hanuman sitting on tail Ravana", "Vibhishana Ravana court Hanuman"],
+                caption: "রাবণের রাজসভায় নির্ভীক দূত হনুমান ও বিভীষণের ন্যায়সঙ্গত পরামর্শ",
+                tag: "দৃশ্য ৮ • রাবণের রাজসভায়"
+            },
+            scene_9: {
+                queries: ["Hanuman setting fire to Lanka", "Burning of Lanka Hanuman painting", "Lanka fire Hanuman"],
+                caption: "লেজের আগুনে স্বর্ণলঙ্কার প্রাসাদ ও অট্টালিকা ভস্মীভূত করিয়া লঙ্কাদহন",
+                tag: "দৃশ্য ৯ • লঙ্কাদহন"
+            },
+            scene_10: {
+                queries: ["Hanuman giving Chudamani to Rama", "Hanuman returning to Rama Sugriva", "Rama holding Sita jewel"],
+                caption: "মধুবন উৎসব শেষে কিষ্কিন্ধ্যায় ফিরিয়া শ্রীরামের হাতে সীতার মাথার মণি অর্পণ",
+                tag: "দৃশ্য ১০ • প্রত্যাবর্তন ও মণি দান"
+            }
+        };
+
+        // Fallback SVG Art Generator (Guaranteed visual rendering if network blocks external APIs)
+        function createArtisticFallbackSVG(title, tag) {
+            const safeTitle = title.replace(/[<>&"']/g, '');
+            const safeTag = tag.replace(/[<>&"']/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400">
+                <defs>
+                    <linearGradient id="g5" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#431407"/>
+                        <stop offset="50%" stop-color="#9a3412"/>
+                        <stop offset="100%" stop-color="#ea580c"/>
+                    </linearGradient>
+                    <pattern id="p5" width="40" height="40" patternUnits="userSpaceOnUse">
+                        <circle cx="20" cy="20" r="1.5" fill="#fdba74" fill-opacity="0.25"/>
+                    </pattern>
+                </defs>
+                <rect width="800" height="400" fill="url(#g5)"/>
+                <rect width="800" height="400" fill="url(#p5)"/>
+                <circle cx="400" cy="150" r="70" fill="none" stroke="#fdba74" stroke-width="2" stroke-opacity="0.5"/>
+                <circle cx="400" cy="150" r="55" fill="#ffedd5" fill-opacity="0.1"/>
+                <path d="M400 105 C425 135 435 165 400 185 C365 165 375 135 400 105 Z" stroke="#fed7aa" stroke-width="2.5" fill="none"/>
+                <text x="400" y="255" text-anchor="middle" fill="#fed7aa" font-family="sans-serif" font-size="15" font-weight="bold">${safeTag}</text>
+                <text x="400" y="290" text-anchor="middle" fill="#ffffff" font-family="serif" font-size="19" font-weight="bold">${safeTitle}</text>
+            </svg>`;
+            return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+        }
+
+        // Smart Wikimedia Commons & Wikipedia API Image Fetcher with Caching
+        const usedImageUrls = new Set();
+
+        async function fetchWikimediaImage(queries) {
+            for (const query of queries) {
+                const cacheKey = `ramayana_ch5_img_${query}`;
+                const cached = sessionStorage.getItem(cacheKey);
+                if (cached && !usedImageUrls.has(cached)) {
+                    usedImageUrls.add(cached);
+                    return cached;
+                }
+
+                try {
+                    const apiUrl = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query + ' painting OR illustration OR Ramayana')}&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url|mime&iiurlwidth=1000&format=json&origin=*`;
+                    const response = await fetch(apiUrl);
+                    const data = await response.json();
+
+                    if (data.query && data.query.pages) {
+                        const pages = Object.values(data.query.pages);
+                        for (const page of pages) {
+                            if (page.imageinfo && page.imageinfo[0]) {
+                                const info = page.imageinfo[0];
+                                const url = info.thumburl || info.url;
+                                if (url && (info.mime === 'image/jpeg' || info.mime === 'image/png' || info.mime === 'image/webp') && !usedImageUrls.has(url)) {
+                                    usedImageUrls.add(url);
+                                    sessionStorage.setItem(cacheKey, url);
+                                    return url;
+                                }
+                            }
+                        }
+                    }
+                } catch (err) {
+                    // Continue to next fallback query
+                }
+            }
+            return null;
+        }
+
+        // Build Inline Story Illustration Containers & Hydrate Images
+        async function initStoryImageEngine() {
+            const slots = document.querySelectorAll('[data-scene-slot]');
+            slots.forEach(slot => {
+                const sceneId = slot.getAttribute('data-scene-slot');
+                const scene = storyScenesData[sceneId];
+                if (!scene) return;
+
+                slot.innerHTML = `
+                    <figure class="theme-card border rounded-2xl overflow-hidden shadow-md my-6">
+                        <div class="relative aspect-video sm:aspect-[16/9] w-full overflow-hidden bg-orange-950/90 flex items-center justify-center">
+                            <img 
+                                data-scene-id="${sceneId}" 
+                                alt="${scene.caption}" 
+                                loading="lazy"
+                                class="story-engine-img w-full h-full object-cover object-center transition-transform duration-700 hover:scale-105"
+                            >
+                            <div class="absolute top-3 left-3">
+                                <span class="px-3 py-1 rounded-full bg-black/65 backdrop-blur-xs text-orange-300 text-xs font-sans font-semibold border border-orange-500/30">
+                                    <i class="fa-solid fa-image mr-1"></i> ${scene.tag}
+                                </span>
+                            </div>
+                        </div>
+                        <figcaption class="p-3.5 sm:p-4 theme-accent border-t flex items-center justify-between gap-3 font-sans text-xs sm:text-sm">
+                            <span class="font-medium leading-snug"><i class="fa-solid fa-quote-left theme-brand mr-1.5 opacity-75"></i>${scene.caption}</span>
+                            <span class="text-[11px] theme-text-muted shrink-0 hidden sm:inline">চিত্রাঙ্কন • সুন্দরকাণ্ড</span>
+                        </figcaption>
+                    </figure>
+                `;
+            });
+
+            const allImages = document.querySelectorAll('.story-engine-img');
+            for (const imgEl of allImages) {
+                const sceneId = imgEl.getAttribute('data-scene-id');
+                const scene = storyScenesData[sceneId];
+                if (!scene) continue;
+
+                const fallbackUrl = createArtisticFallbackSVG(scene.caption, scene.tag);
+                imgEl.src = fallbackUrl;
+                imgEl.onerror = () => { imgEl.src = fallbackUrl; };
+
+                fetchWikimediaImage(scene.queries).then(realUrl => {
+                    if (realUrl) {
+                        const tester = new Image();
+                        tester.onload = () => { imgEl.src = realUrl; };
+                        tester.src = realUrl;
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. JS ARRAY FOR 7 CHAPTERS (SIDEBAR)
+        // ==========================================
+        const chapters = [
+            {
+                id: 1,
+                title: "১ম খণ্ড: আদিকাণ্ড",
+                subtitle: "রামের জন্ম, তাড়কা বধ ও সীতাবিবাহ",
+                file: "1.html",
+                pages: "পৃষ্ঠা ১ - ১১",
+                icon: "fa-crown"
+            },
+            {
+                id: 2,
+                title: "২য় খণ্ড: অযোধ্যাকাণ্ড",
+                subtitle: "রামের বনবাস ও ভরতের পাদুকা গ্রহণ",
+                file: "2.html",
+                pages: "পৃষ্ঠা ১২ - ৩২",
+                icon: "fa-shoe-prints"
+            },
+            {
+                id: 3,
+                title: "৩য় খণ্ড: আরণ্যকাণ্ড",
+                subtitle: "পঞ্চবটী বাস, সোনার হরিণ ও সীতাহরণ",
+                file: "3.html",
+                pages: "পৃষ্ঠা ৩৩ - ৪৬",
+                icon: "fa-tree"
+            },
+            {
+                id: 4,
+                title: "৪র্থ খণ্ড: কিষ্কিন্ধ্যাকাণ্ড",
+                subtitle: "সুগ্রীবের মিত্রতা, বালী বধ ও সীতা অন্বেষণ",
+                file: "4.html",
+                pages: "পৃষ্ঠা ৪৭ - ৫৮",
+                icon: "fa-mountain"
+            },
+            {
+                id: 5,
+                title: "৫ম খণ্ড: সুন্দরকাণ্ড",
+                subtitle: "সমুদ্র লঙ্ঘন, সীতা দর্শন ও লঙ্কাদহন",
+                file: "5.html",
+                pages: "পৃষ্ঠা ৫৯ - ৭৩",
+                icon: "fa-fire"
+            },
+            {
+                id: 6,
+                title: "৬ষ্ঠ খণ্ড: লঙ্কাকাণ্ড (১ম পর্ব)",
+                subtitle: "সেতুবন্ধন, যুদ্ধারম্ভ ও কুম্ভকর্ণ বধ",
+                file: "6.html",
+                pages: "পৃষ্ঠা ৭৪ - ৯১",
+                icon: "fa-shield-halved"
+            },
+            {
+                id: 7,
+                title: "৭ম খণ্ড: লঙ্কাকাণ্ড (শেষ পর্ব)",
+                subtitle: "ইন্দ্রজিৎ ও রাবণ বধ, অযোধ্যায় অভিষেক",
+                file: "7.html",
+                pages: "পৃষ্ঠা ৯২ - ১০৫",
+                icon: "fa-trophy"
+            }
+        ];
+
+        // 3. JS Array for Sundarakanda Character & Event Cards
+        const sundarakandaHighlights = [
+            {
+                title: "মহাযোগী হনুমান",
+                role: "সুন্দরকাণ্ডের মহানায়ক",
+                desc: "শত যোজন সমুদ্র লঙ্ঘন, সুরসা-সিংহিকা জয়, অশোকবনে সীতা দর্শন এবং লঙ্কাদহন করিয়া অসাধ্য সাধন করেন।",
+                icon: "fa-fire-flame-curved"
+            },
+            {
+                title: "সুরসা ও সিংহিকা",
+                role: "সমুদ্রপথের দুই বাধা",
+                desc: "সুরসার পরীক্ষা বুদ্ধিবলে অতিক্রম করেন এবং ছায়াগ্রাহী রাক্ষসী সিংহিকার উদরে প্রবেশ করিয়া তাহাকে বধ করেন।",
+                icon: "fa-dragon"
+            },
+            {
+                title: "অশোকবনে দেবী সীতা",
+                role: "অটল পতিব্রতা ও তেজস্বিনী",
+                desc: "রাবণের প্রলোভন ও রাক্ষসীদের ভীতি উপেক্ষা করিয়া শিংশপা বৃক্ষতলে শ্রীরামের নাম স্মরণ করিয়া দিনাতিপাত করেন।",
+                icon: "fa-seedling"
+            },
+            {
+                title: "বৃদ্ধা ত্রিজটা",
+                role: "সদয় রাক্ষসী",
+                desc: "স্বপ্নে রাবণের পরাজয় ও লঙ্কার ধ্বংস দেখিয়া অন্যান্য রাক্ষসীদের নিবৃত্ত করেন এবং সীতাকে আশ্বস্ত করেন।",
+                icon: "fa-eye"
+            },
+            {
+                title: "বীর ইন্দ্রজিৎ",
+                role: "রাবণের জ্যেষ্ঠ পুত্র",
+                desc: "অক্ষকুমারের মৃত্যুর পর রণক্ষেত্রে আসিয়া ব্রহ্মাস্ত্র নিক্ষেপ করিয়া হনুমানকে বন্দী করেন ও রাবণের সভায় লইয়া যান।",
+                icon: "fa-bolt"
+            },
+            {
+                title: "ধার্মিক বিভীষণ",
+                role: "রাবণের কনিষ্ঠ ভ্রাতা",
+                desc: "দূত বধ মহাপাপ—এই শাস্ত্রীয় নীতি স্মরণ করাইয়া হনুমানের প্রাণরক্ষা করেন এবং নীতিপরায়ণতার পরিচয় দেন।",
+                icon: "fa-scale-balanced"
+            }
+        ];
+
+        const CURRENT_CHAPTER_ID = 5;
+
+        // Render Sidebar Index
+        function renderSidebar() {
+            const container = document.getElementById('chapter-list-container');
+            container.innerHTML = chapters.map(ch => {
+                const isActive = ch.id === CURRENT_CHAPTER_ID;
+                return `
+                    <a href="${ch.file}" class="block p-3.5 rounded-xl border transition-all ${
+                        isActive 
+                        ? 'theme-btn-brand border-transparent shadow-md' 
+                        : 'theme-card hover:border-orange-500/50'
+                    }">
+                        <div class="flex items-start gap-3">
+                            <div class="w-9 h-9 rounded-lg flex items-center justify-center shrink-0 mt-0.5 ${
+                                isActive ? 'bg-white/20 text-white' : 'theme-accent theme-brand'
+                            }">
+                                <i class="fa-solid ${ch.icon}"></i>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span class="font-serif font-bold text-sm truncate">${ch.title}</span>
+                                </div>
+                                <p class="text-xs mt-0.5 line-clamp-1 ${isActive ? 'text-orange-100' : 'theme-text-muted'}">${ch.subtitle}</p>
+                                <span class="inline-block text-[10px] mt-1.5 px-2 py-0.5 rounded ${isActive ? 'bg-black/20 text-white' : 'theme-accent theme-text-muted'}">${ch.pages}</span>
+                            </div>
+                        </div>
+                    </a>
+                `;
+            }).join('');
+        }
+
+        // Render Character & Highlight Cards
+        function renderHighlightCards() {
+            const grid = document.getElementById('character-cards-grid');
+            if (!grid) return;
+            grid.innerHTML = sundarakandaHighlights.map(item => `
+                <div class="theme-card border rounded-2xl p-4 shadow-xs hover:shadow-md transition-shadow">
+                    <div class="flex items-center gap-3 mb-2.5">
+                        <div class="w-10 h-10 rounded-xl theme-accent flex items-center justify-center theme-brand shrink-0">
+                            <i class="fa-solid ${item.icon}"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-serif font-bold text-base leading-tight">${item.title}</h3>
+                            <span class="text-xs theme-brand font-medium">${item.role}</span>
+                        </div>
+                    </div>
+                    <p class="text-xs sm:text-sm theme-text-muted leading-relaxed">${item.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        // Sidebar Toggle Logic (Default Collapsed)
+        let isSidebarOpen = false;
+        function toggleSidebar() {
+            const drawer = document.getElementById('sidebar-drawer');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            isSidebarOpen = !isSidebarOpen;
+            
+            if (isSidebarOpen) {
+                drawer.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                drawer.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        // Theme Switcher Logic
+        function setTheme(themeName) {
+            document.documentElement.setAttribute('data-theme', themeName);
+            localStorage.setItem('ramayana_theme', themeName);
+            
+            ['light', 'sepia', 'dark'].forEach(t => {
+                const topBtn = document.getElementById(`btn-theme-${t}`);
+                const fsBtn = document.getElementById(`fs-btn-theme-${t}`);
+                [topBtn, fsBtn].forEach(btn => {
+                    if (!btn) return;
+                    if (t === themeName) {
+                        btn.classList.add('bg-white', 'dark:bg-gray-800', 'shadow-xs', 'ring-1', 'ring-orange-500');
+                    } else {
+                        btn.classList.remove('bg-white', 'dark:bg-gray-800', 'shadow-xs', 'ring-1', 'ring-orange-500');
+                    }
+                });
+            });
+        }
+
+        // Font Size Control Logic
+        let currentFontScale = 100;
+        function changeFontSize(delta) {
+            currentFontScale = Math.min(150, Math.max(80, currentFontScale + (delta * 10)));
+            const storyBody = document.getElementById('story-text-body');
+            storyBody.style.fontSize = `${(1.18 * currentFontScale) / 100}rem`;
+            document.getElementById('font-size-label').innerText = `${currentFontScale}%`;
+            const fsLabel = document.getElementById('fs-font-label');
+            if (fsLabel) fsLabel.innerText = `${currentFontScale}%`;
+            localStorage.setItem('ramayana_font_scale', currentFontScale);
+        }
+
+        // Fullscreen Reading Mode Logic ('F' key or Button)
+        let isFullscreenMode = false;
+        function toggleFullscreen() {
+            isFullscreenMode = !isFullscreenMode;
+            const body = document.body;
+
+            if (isSidebarOpen) toggleSidebar();
+
+            if (isFullscreenMode) {
+                body.classList.add('fullscreen-reading');
+                if (document.documentElement.requestFullscreen) {
+                    document.documentElement.requestFullscreen().catch(() => {});
+                }
+            } else {
+                body.classList.remove('fullscreen-reading');
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            }
+        }
+
+        // Keyboard Shortcut Listener ('F' key for Fullscreen, 'Escape' to close sidebar/fullscreen)
+        document.addEventListener('keydown', (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            
+            if (e.key === 'f' || e.key === 'F') {
+                e.preventDefault();
+                toggleFullscreen();
+            } else if (e.key === 'Escape') {
+                if (isSidebarOpen) toggleSidebar();
+                if (isFullscreenMode) toggleFullscreen();
+            }
+        });
+
+        // Sync if user exits native browser fullscreen via Esc
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement && isFullscreenMode) {
+                isFullscreenMode = false;
+                document.body.classList.remove('fullscreen-reading');
+            }
+        });
+
+        // Auto-hide Header on Scroll Down + Reading Progress Bar
+        let lastScrollY = window.scrollY;
+        window.addEventListener('scroll', () => {
+            const currentScrollY = window.scrollY;
+            const navbar = document.getElementById('top-navbar');
+
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = height > 0 ? (currentScrollY / height) * 100 : 0;
+            document.getElementById('reading-progress').style.width = scrolled + '%';
+
+            if (!isFullscreenMode && navbar) {
+                if (currentScrollY > lastScrollY && currentScrollY > 110) {
+                    navbar.classList.add('header-hidden');
+                } else {
+                    navbar.classList.remove('header-hidden');
+                }
+            }
+            lastScrollY = currentScrollY;
+        }, { passive: true });
+
+        // Initialize App on Load
+        window.onload = function() {
+            renderSidebar();
+            renderHighlightCards();
+            initStoryImageEngine();
+            
+            const savedTheme = localStorage.getItem('ramayana_theme') || 'light';
+            setTheme(savedTheme);
+
+            const savedFont = localStorage.getItem('ramayana_font_scale');
+            if (savedFont) {
+                currentFontScale = parseInt(savedFont);
+                changeFontSize(0);
+            }
+        };
+    </script>
+</body>
+</html>
