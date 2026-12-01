@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Curriculum Vitae — Jakaria Mollik</title>
+
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tailwind Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Theme Variables & Print Optimization Styles -->
+  <style>
+    :root {
+      --accent-primary: #0f3d3e;     /* Deep Executive Teal */
+      --accent-secondary: #155e63;   /* Mid Teal */
+      --accent-soft: #e6f4f1;        /* Soft Mint Tint */
+      --accent-border: #b8dfd8;      /* Subtle Accent Border */
+    }
+
+    [data-theme="navy"] {
+      --accent-primary: #102a43;
+      --accent-secondary: #243b53;
+      --accent-soft: #eaf1f8;
+      --accent-border: #bcccdc;
+    }
+
+    [data-theme="slate"] {
+      --accent-primary: #1f2937;
+      --accent-secondary: #374151;
+      --accent-soft: #f3f4f6;
+      --accent-border: #d1d5db;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #eef2f6;
+      color: #1e293b;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .bg-accent {
+      background-color: var(--accent-primary);
+    }
+
+    .bg-accent-secondary {
+      background-color: var(--accent-secondary);
+    }
+
+    .bg-accent-soft {
+      background-color: var(--accent-soft);
+    }
+
+    .text-accent {
+      color: var(--accent-primary);
+    }
+
+    .border-accent {
+      border-color: var(--accent-primary);
+    }
+
+    .border-accent-soft {
+      border-color: var(--accent-border);
+    }
+
+    /* A4 Sheet Styling on Screen */
+    .cv-sheet {
+      max-width: 920px;
+      margin: 0 auto;
+      background: #ffffff;
+      box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Print Media Rules for Clean A4 Export */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .cv-sheet {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        border: none !important;
+      }
+
+      .avoid-break {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="py-4 px-2 sm:py-8 sm:px-6 transition-colors duration-200" data-theme="teal">
+
+  <!-- Toast Notification Banner (No alert() used) -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-medium text-white shadow-xl"
+  >
+    <svg class="h-4 w-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <polyline points="20 6 9 17 4 12"></polyline>
+    </svg>
+    <span id="toastMessage">Copied to clipboard</span>
+  </div>
+
+  <!-- Interactive Control Bar (Hidden when printing) -->
+  <div class="no-print mx-auto mb-5 flex max-w-[920px] flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/90 px-4 py-3 shadow-sm backdrop-blur">
+    <div class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">Theme:</span>
+      <button
+        type="button"
+        onclick="setTheme('teal')"
+        class="theme-btn flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+        data-theme-btn="teal"
+      >
+        <span class="h-3 w-3 rounded-full bg-[#0f3d3e]"></span> Emerald
+      </button>
+      <button
+        type="button"
+        onclick="setTheme('navy')"
+        class="theme-btn flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+        data-theme-btn="navy"
+      >
+        <span class="h-3 w-3 rounded-full bg-[#102a43]"></span> Navy
+      </button>
+      <button
+        type="button"
+        onclick="setTheme('slate')"
+        class="theme-btn flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+        data-theme-btn="slate"
+      >
+        <span class="h-3 w-3 rounded-full bg-[#1f2937]"></span> Slate
+      </button>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        id="toggleRegBtn"
+        onclick="toggleAcademicIds()"
+        class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition"
+      >
+        Hide Roll/Reg No.
+      </button>
+      <button
+        type="button"
+        onclick="window.print()"
+        class="bg-accent flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95 transition"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="6 9 6 2 18 2 18 9"></polyline>
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+          <rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+        Print / Save PDF
+      </button>
+    </div>
+  </div>
+
+  <!-- Main CV Document Container -->
+  <article class="cv-sheet overflow-hidden rounded-2xl border border-slate-200/80">
+
+    <!-- Top Header Banner -->
+    <header class="bg-accent relative overflow-hidden px-6 py-7 text-white sm:px-9 sm:py-8">
+      <!-- Subtle Decorative SVG Pattern -->
+      <svg
+        class="pointer-events-none absolute right-0 top-0 h-full w-64 opacity-10"
+        viewBox="0 0 200 200"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <circle cx="160" cy="40" r="90" stroke="white" stroke-width="1.5" />
+        <circle cx="160" cy="40" r="60" stroke="white" stroke-width="1.5" />
+        <circle cx="160" cy="40" r="30" stroke="white" stroke-width="1.5" />
+      </svg>
+
+      <div class="relative z-10 flex flex-col-reverse items-start justify-between gap-6 sm:flex-row sm:items-center">
+        <!-- Name, Role & Quick Contact -->
+        <div class="flex-1">
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-white/95 backdrop-blur-sm">
+            <!-- Steering Wheel SVG -->
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+              <line x1="12" y1="14" x2="12" y2="21"></line>
+              <line x1="3.5" y1="9.5" x2="10" y2="11.5"></line>
+              <line x1="20.5" y1="9.5" x2="14" y2="11.5"></line>
+            </svg>
+            Curriculum Vitae
+          </div>
+
+          <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            JAKARIA MOLLIK
+          </h1>
+          <p class="mt-1 text-sm font-medium text-white/85 sm:text-base">
+            Professional Driver &bull; Licensed Vehicle Operator (3+ Years Experience)
+          </p>
+
+          <!-- Contact Pills -->
+          <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-white/90 sm:text-sm">
+            <button
+              type="button"
+              onclick="copyText('01911-699440', 'Mobile number copied')"
+              class="flex items-center gap-1.5 hover:text-white transition text-left"
+              title="Click to copy phone number"
+            >
+              <svg class="h-4 w-4 shrink-0 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
+              </svg>
+              <span>01911-699440</span>
+            </button>
+
+            <button
+              type="button"
+              onclick="copyText('jakariamollik440@gmail.com', 'Email address copied')"
+              class="flex items-center gap-1.5 hover:text-white transition text-left"
+              title="Click to copy email"
+            >
+              <svg class="h-4 w-4 shrink-0 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <span>jakariamollik440@gmail.com</span>
+            </button>
+
+            <span class="flex items-center gap-1.5">
+              <svg class="h-4 w-4 shrink-0 text-white/80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+              <span>42/2, Paikpara, Mirpur, Dhaka-1216</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Profile Photo -->
+        <div class="shrink-0">
+          <div class="h-32 w-28 overflow-hidden rounded-xl border-2 border-white/80 bg-white/10 shadow-lg sm:h-36 sm:w-32">
+            <img
+              src="images/jakaria_pic.jpg"
+              alt="Jakaria Mollik"
+              class="h-full w-full object-cover object-top"
+              onerror="this.onerror=null; this.src='https://placehold.co/260x300/e2e8f0/334155?text=Jakaria+Mollik';"
+            />
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column Body -->
+    <div class="grid grid-cols-1 md:grid-cols-12">
+
+      <!-- Left Sidebar Column -->
+      <aside class="border-b border-slate-200 bg-slate-50/75 p-6 md:col-span-4 md:border-b-0 md:border-r sm:p-7 space-y-6">
+
+        <!-- Driving License Highlight Card -->
+        <section class="avoid-break rounded-xl border border-accent-soft bg-accent-soft p-4">
+          <div class="flex items-center gap-2 text-accent">
+            <svg class="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+              <line x1="2" y1="10" x2="22" y2="10"></line>
+            </svg>
+            <h2 class="text-xs font-bold uppercase tracking-wider">Driving License</h2>
+          </div>
+          <p class="mt-2 font-mono text-sm font-bold tracking-wide text-slate-900">
+            DK0987260CL0004
+          </p>
+          <p class="mt-1 text-xs text-slate-600">
+            Verified Professional License &bull; 3+ Years Road Experience
+          </p>
+        </section>
+
+        <!-- Core Competencies -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            Core Skills
+          </h2>
+          <ul class="mt-3 space-y-2 text-xs text-slate-700">
+            <li class="flex items-start gap-2">
+              <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Defensive &amp; Safe Driving (City &amp; Highway)</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Daily Vehicle Inspection &amp; Basic Maintenance</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Dhaka Metro Route Knowledge &amp; GPS Navigation</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Trip Logbook &amp; Fuel Record Keeping</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Traffic Rules &amp; Road Safety Compliance</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <svg class="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+              <span>Emergency &amp; Punctual Staff Transport</span>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Languages -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            Languages
+          </h2>
+          <div class="mt-3 space-y-3">
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-800">
+                <span>Bengali</span>
+                <span class="text-slate-500">Mother Tongue</span>
+              </div>
+              <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div class="bg-accent h-full w-full rounded-full"></div>
+              </div>
+            </div>
+            <div>
+              <div class="flex justify-between text-xs font-medium text-slate-800">
+                <span>English</span>
+                <span class="text-slate-500">Fluent (Speaking &amp; Writing)</span>
+              </div>
+              <div class="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div class="bg-accent h-full w-[80%] rounded-full"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Personal Qualities -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            Personal Qualities
+          </h2>
+          <div class="mt-3 flex flex-wrap gap-1.5">
+            <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700">Team Player</span>
+            <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700">Self-Dignity &amp; Integrity</span>
+            <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700">Good Communication</span>
+            <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700">Sincere &amp; Punctual</span>
+            <span class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700">Eager to Learn</span>
+          </div>
+        </section>
+
+        <!-- Hobbies & Interests -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+            </svg>
+            Interests
+          </h2>
+          <p class="mt-2.5 text-xs leading-relaxed text-slate-600">
+            Traveling, Reading, Playing Cricket, and Football.
+          </p>
+        </section>
+
+        <!-- Addresses -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b border-slate-200 pb-2 text-xs font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+            Addresses
+          </h2>
+          <div class="mt-3 space-y-3 text-xs text-slate-700">
+            <div>
+              <p class="font-semibold text-slate-900">Present Address</p>
+              <p class="mt-0.5 leading-relaxed text-slate-600">
+                42/2, Paikpara, P.O: Mirpur,<br />
+                P.S: Darus-Salam, Dhaka-1216
+              </p>
+            </div>
+            <div>
+              <p class="font-semibold text-slate-900">Permanent Address</p>
+              <p class="mt-0.5 leading-relaxed text-slate-600">
+                C/O: Nurul Amin Mollik, Vill: Joymonirghol,<br />
+                P.O &amp; Upazila: Mongla, Bagerhat-9350
+              </p>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Right Main Content Column -->
+      <main class="p-6 md:col-span-8 sm:p-8 space-y-7">
+
+        <!-- Career Objective -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b-2 border-accent-soft pb-2 text-sm font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <circle cx="12" cy="12" r="6"></circle>
+              <circle cx="12" cy="12" r="2"></circle>
+            </svg>
+            Career Objective
+          </h2>
+          <p class="mt-3 text-sm leading-relaxed text-slate-700 text-justify">
+            Dependable and licensed professional driver with over 3 years of safe driving experience across Dhaka city and highway routes, including dedicated service at Evercare Hospital Dhaka. Seeking a responsible driving position in a reputed government, autonomous, or private organization where punctuality, thorough vehicle maintenance, strict adherence to traffic laws, and courteous service can support seamless daily operations.
+          </p>
+        </section>
+
+        <!-- Work Experience -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b-2 border-accent-soft pb-2 text-sm font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+              <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+            </svg>
+            Work Experience
+          </h2>
+
+          <div class="mt-4 space-y-5">
+            <!-- Experience Item 1 -->
+            <div class="relative border-l-2 border-accent-soft pl-4">
+              <span class="bg-accent absolute -left-[7px] top-1.5 h-3 w-3 rounded-full ring-4 ring-white"></span>
+              <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
+                <h3 class="text-base font-bold text-slate-900">Driver</h3>
+                <span class="bg-accent-soft text-accent inline-block w-fit rounded-md px-2.5 py-0.5 text-xs font-semibold">
+                  July 2022 &ndash; July 2024
+                </span>
+              </div>
+              <p class="text-sm font-medium text-slate-600">
+                Evercare Hospital Dhaka &bull; Bashundhara R/A, Block-E, Dhaka
+              </p>
+              <ul class="mt-2.5 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-slate-700 sm:text-[13px]">
+                <li>Safely operated hospital vehicles for doctors, medical staff, patients, and official hospital transport across Dhaka city.</li>
+                <li>Conducted daily pre-trip mechanical inspections, maintained vehicle cleanliness, and coordinated routine servicing.</li>
+                <li>Maintained accurate daily trip logbooks, mileage sheets, and fuel consumption records.</li>
+                <li>Planned efficient routes to ensure on-time arrivals for scheduled and urgent trips while strictly obeying all traffic regulations.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Educational Qualifications -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b-2 border-accent-soft pb-2 text-sm font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+              <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+            </svg>
+            Educational Qualifications
+          </h2>
+
+          <div class="mt-4 space-y-4">
+            <!-- Alim / HSC -->
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
+                <h3 class="text-sm font-bold text-slate-900">
+                  Alim (HSC Equivalent)
+                </h3>
+                <span class="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 w-fit">
+                  Passing Year: 2017
+                </span>
+              </div>
+              <p class="mt-1 text-xs font-medium text-slate-700">
+                Mohsinia Alim Madrasah, Bagerhat
+              </p>
+              <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                <span><strong class="text-slate-800">Board:</strong> Madrasah</span>
+                <span><strong class="text-slate-800">Group:</strong> General</span>
+                <span><strong class="text-slate-800">Result:</strong> GPA 2.64 / 5.00</span>
+              </div>
+              <div class="academic-ids mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                <span><strong>Roll No:</strong> 140526</span>
+                <span><strong>Reg. No:</strong> 1218811797 / 2015</span>
+              </div>
+            </div>
+
+            <!-- Dakhil / SSC -->
+            <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+              <div class="flex flex-col justify-between gap-1 sm:flex-row sm:items-center">
+                <h3 class="text-sm font-bold text-slate-900">
+                  Dakhil (SSC Equivalent)
+                </h3>
+                <span class="rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 w-fit">
+                  Passing Year: 2015
+                </span>
+              </div>
+              <p class="mt-1 text-xs font-medium text-slate-700">
+                Dakkhin Chila Siddikia Ahammadia Dakhil Madrasah, Bagerhat
+              </p>
+              <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                <span><strong class="text-slate-800">Board:</strong> Madrasah</span>
+                <span><strong class="text-slate-800">Group:</strong> General</span>
+                <span><strong class="text-slate-800">Result:</strong> GPA 3.56 / 5.00</span>
+              </div>
+              <div class="academic-ids mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+                <span><strong>Roll No:</strong> 192482</span>
+                <span><strong>Reg. No:</strong> 1218811797 / 2013</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Personal Details Table -->
+        <section class="avoid-break">
+          <h2 class="text-accent flex items-center gap-2 border-b-2 border-accent-soft pb-2 text-sm font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+              <polyline points="14 2 14 8 20 8"></polyline>
+              <line x1="16" y1="13" x2="8" y2="13"></line>
+              <line x1="16" y1="17" x2="8" y2="17"></line>
+            </svg>
+            Personal Information
+          </h2>
+
+          <div class="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4 text-xs sm:grid-cols-2">
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <span class="font-medium text-slate-500">Father's Name</span>
+              <span class="font-semibold text-slate-800 text-right">Nurul Amin Mollik</span>
+            </div>
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <span class="font-medium text-slate-500">Mother's Name</span>
+              <span class="font-semibold text-slate-800 text-right">Aklima Begum</span>
+            </div>
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <span class="font-medium text-slate-500">Date of Birth</span>
+              <span class="font-semibold text-slate-800 text-right">14 August 1999</span>
+            </div>
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <span class="font-medium text-slate-500">NID Number</span>
+              <span class="font-semibold text-slate-800 text-right font-mono">6004039126</span>
+            </div>
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <span class="font-medium text-slate-500">Gender</span>
+              <span class="font-semibold text-slate-800 text-right">Male</span>
+            </div>
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5">
+              <span class="font-medium text-slate-500">Marital Status</span>
+              <span class="font-semibold text-slate-800 text-right">Married</span>
+            </div>
+            <div class="flex justify-between gap-2 border-b border-slate-200/70 pb-1.5 sm:border-b-0 sm:pb-0">
+              <span class="font-medium text-slate-500">Religion</span>
+              <span class="font-semibold text-slate-800 text-right">Islam</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="font-medium text-slate-500">Nationality</span>
+              <span class="font-semibold text-slate-800 text-right">Bangladeshi</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Declaration & Signature -->
+        <section class="avoid-break pt-1">
+          <h2 class="text-accent flex items-center gap-2 border-b-2 border-accent-soft pb-2 text-sm font-bold uppercase tracking-wider">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            </svg>
+            Declaration
+          </h2>
+          <p class="mt-2.5 text-xs leading-relaxed text-slate-600">
+            I hereby declare that all the information stated above is true, complete, and accurate to the best of my knowledge and belief.
+          </p>
+
+          <div class="mt-5 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+            <div class="text-xs text-slate-500">
+              <span>Date: </span>
+              <span id="currentDate" class="font-medium text-slate-700"></span>
+            </div>
+
+            <div class="flex flex-col items-center">
+              <div class="h-14 w-40 overflow-hidden flex items-end justify-center">
+                <img
+                  src="images/jakaria_sign.jpg"
+                  alt="Signature of Jakaria Mollik"
+                  class="max-h-14 max-w-full object-contain"
+                  onerror="this.onerror=null; this.src='https://placehold.co/240x80/ffffff/334155?text=Jakaria+Mollik';"
+                />
+              </div>
+              <div class="mt-1 w-44 border-t border-slate-400 pt-1 text-center">
+                <p class="text-xs font-bold text-slate-900">Jakaria Mollik</p>
+                <p class="text-[11px] text-slate-500">Signature</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </article>
+
+  <!-- Interactive Scripts -->
+  <script>
+    // Set current formatted date in the declaration section
+    (function initDate() {
+      try {
+        const dateEl = document.getElementById('currentDate');
+        if (dateEl) {
+          const formatted = new Date().toLocaleDateString('en-GB', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+          });
+          dateEl.textContent = formatted;
+        }
+      } catch (err) {
+        console.error('Date formatting error:', err);
+      }
+    })();
+
+    // Switch color theme
+    function setTheme(themeName) {
+      try {
+        document.body.setAttribute('data-theme', themeName);
+        document.querySelectorAll('.theme-btn').forEach((btn) => {
+          const isActive = btn.getAttribute('data-theme-btn') === themeName;
+          btn.classList.toggle('ring-2', isActive);
+          btn.classList.toggle('ring-slate-400', isActive);
+          btn.classList.toggle('bg-slate-100', isActive);
+        });
+      } catch (err) {
+        console.error('Theme switch error:', err);
+      }
+    }
+
+    // Toggle Roll/Registration numbers in Education section
+    let showIds = true;
+    function toggleAcademicIds() {
+      try {
+        showIds = !showIds;
+        const blocks = document.querySelectorAll('.academic-ids');
+        blocks.forEach((el) => {
+          el.classList.toggle('hidden', !showIds);
+        });
+        const btn = document.getElementById('toggleRegBtn');
+        if (btn) {
+          btn.textContent = showIds ? 'Hide Roll/Reg No.' : 'Show Roll/Reg No.';
+        }
+      } catch (err) {
+        console.error('Toggle IDs error:', err);
+      }
+    }
+
+    // Copy text to clipboard using execCommand for iframe compatibility
+    function copyText(text, message) {
+      try {
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        tempInput.style.position = 'fixed';
+        tempInput.style.opacity = '0';
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast(message || 'Copied!');
+      } catch (err) {
+        console.error('Copy failed:', err);
+      }
+    }
+
+    // Show non-blocking toast notification
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      if (!toast || !toastMessage) return;
+
+      toastMessage.textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2200);
+    }
+
+    // Highlight default active theme button on load
+    window.addEventListener('DOMContentLoaded', () => {
+      setTheme('teal');
+    });
+  </script>
+</body>
+</html>
