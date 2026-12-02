@@ -128,5 +128,5 @@ export const LegacyPageFrame: React.FC<Props> = ({ src, title, viewportMode = fa
     ? { position: 'fixed', top: headerHidden ? 0 : 64, left: 0, width: '100%', height: headerHidden ? '100dvh' : 'calc(100dvh - 64px)', transition: 'top 300ms ease, height 300ms ease' }
     : fixedViewport ? { position: 'fixed', top: 64, left: 0, width: '100%', height: 'calc(100dvh - 64px)' }
     : viewportMode ? { height: 'calc(100dvh - 64px)', minHeight: 'calc(100vh - 64px)' } : { minHeight: 'calc(100vh - 100px)' };
-  return <iframe ref={frameRef} title={title} src={src} onLoad={prepareFrame} allowFullScreen scrolling={viewportMode ? 'yes' : 'no'} className="block w-full border-0" style={frameStyle} />;
+  return <iframe ref={frameRef} title={title} src={src} onLoad={prepareFrame} allow="picture-in-picture; fullscreen" allowFullScreen scrolling={viewportMode ? 'yes' : 'no'} className="block w-full border-0" style={frameStyle} />;
 };

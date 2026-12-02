@@ -161,7 +161,10 @@ async function startServer() {
     });
 
     app.use(async (req, res, next) => {
-      const parsedPath = req.url.split('?')[0];
+      const rawUrl = req.url || '/';
+      const qIdx = rawUrl.indexOf('?');
+      const parsedPath = qIdx === -1 ? rawUrl : rawUrl.slice(0, qIdx);
+      const query = qIdx === -1 ? '' : rawUrl.slice(qIdx);
       const lower = parsedPath.toLowerCase();
 
       // Deep linked archives path: /archives.html/... or /archives/...
@@ -183,14 +186,26 @@ async function startServer() {
 
       // Grammar module rewrite: /grammar, /grammar/, /Grammar, /Grammar/
       if (lower === '/grammar' || lower === '/grammar/' || lower === '/grammar/index' || lower === '/grammar/index.html') {
-        req.url = '/grammar/index.html';
+        req.url = '/grammar/index.html' + query;
         next();
         return;
       }
 
-      // Very basic extensionless to .html rewrite for development
-      if (!req.url.includes('.') && req.url !== '/' && !req.url.startsWith('/api') && !lower.startsWith('/grammar')) {
-        req.url += '.html';
+      // Extensionless to .html rewrite for development (skip Vite internals /@*, /src/*, /node_modules/*, /api/*)
+      if (
+        req.method === 'GET' &&
+        !parsedPath.includes('.') &&
+        parsedPath !== '/' &&
+        !lower.startsWith('/api') &&
+        !parsedPath.startsWith('/@') &&
+        !parsedPath.startsWith('/src/') &&
+        !parsedPath.startsWith('/node_modules/') &&
+        !lower.startsWith('/grammar')
+      ) {
+        const candidate = path.resolve(process.cwd(), parsedPath.replace(/^\/+/, '') + '.html');
+        if (fs.existsSync(candidate)) {
+          req.url = parsedPath + '.html' + query;
+        }
       }
       next();
     });

@@ -42,12 +42,16 @@ export function loadAppSettings(): AppSettings {
       autoBackupEnabled: parsed.autoBackupEnabled !== false,
     };
   } catch {
-    const legacyTheme = localStorage.getItem('class_caddy_theme');
-    return {
-      ...DEFAULT_APP_SETTINGS,
-      theme: ['light', 'dark', 'sepia', 'forest', 'midnight'].includes(legacyTheme) ? legacyTheme as AppSettings['theme'] : DEFAULT_APP_SETTINGS.theme,
-      language: localStorage.getItem('cc_home_lang') === 'en' ? 'en' : DEFAULT_APP_SETTINGS.language,
-    };
+    try {
+      const legacyTheme = localStorage.getItem('class_caddy_theme');
+      return {
+        ...DEFAULT_APP_SETTINGS,
+        theme: ['light', 'dark', 'sepia', 'forest', 'midnight'].includes(legacyTheme) ? legacyTheme as AppSettings['theme'] : DEFAULT_APP_SETTINGS.theme,
+        language: localStorage.getItem('cc_home_lang') === 'en' ? 'en' : DEFAULT_APP_SETTINGS.language,
+      };
+    } catch {
+      return { ...DEFAULT_APP_SETTINGS };
+    }
   }
 }
 

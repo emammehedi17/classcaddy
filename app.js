@@ -4,7 +4,6 @@
         import { initializeFirestore, setDoc, doc, getDoc, getDocFromServer, collection, query, getDocs, getDocsFromServer, onSnapshot, addDoc, updateDoc, deleteDoc, arrayUnion, arrayRemove, writeBatch, Timestamp, where, orderBy, setLogLevel, documentId } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import 'katex/dist/katex.min.css';
         import { McqImportWorkspace } from './mcq-engine/import-workspace.js';
-import { skeletonHtml, renderMcqRepository, renderVocabList, buildResultsView, initResultsInteractivity, primeResultViews } from './study-modals-v2.js';
         import {
             normalizeMcqItem,
             toStorageMcqList,
@@ -1737,71 +1736,97 @@ function updateMonthUI(monthId, monthData, weeksData) {
             const modal = document.getElementById('all-vocab-modal');
             const contentDiv = document.getElementById('vocab-list-content');
             const totalVocabCountSpan = document.getElementById('total-vocab-count');
-            const refreshBtn = document.getElementById('vocab-refresh-btn');
-
+            
             modal.style.display = "block";
-
-            // Stale-while-revalidate: show the last loaded list instantly, then refresh in the background.
-            const cached = (window.__ccVocabCache && window.__ccVocabCache.uid === userId) ? window.__ccVocabCache.items : null;
-            if (cached) {
-                renderVocabList(contentDiv, cached);
-                if (totalVocabCountSpan) totalVocabCountSpan.textContent = cached.length;
-            } else {
-                contentDiv.innerHTML = skeletonHtml();
-                if (totalVocabCountSpan) totalVocabCountSpan.textContent = "...";
-            }
-            if (refreshBtn) refreshBtn.classList.add('spin');
+            contentDiv.innerHTML = getListSkeleton();
+            if (totalVocabCountSpan) totalVocabCountSpan.textContent = "...";
             setSyncStatus("Loading...", "blue");
 
             try {
                 const plansCollectionPath = getUserPlansCollectionPath();
                 const q = query(collection(db, plansCollectionPath), orderBy(documentId(), "asc"));
-                const monthsSnap = await getDocs(q);
+                const querySnapshot = await getDocs(q);
 
-                // Fetch every month's weeks in parallel (was one-by-one before).
-                const perMonth = await Promise.all(monthsSnap.docs.map(async (docSnap) => {
+                let allVocabsHtml = '';
+                let totalVocabCount = 0;
+
+                if (querySnapshot.empty) {
+                    contentDiv.innerHTML = '<p class="text-center text-gray-500 italic py-10">No study plans found.</p>';
+                    if (totalVocabCountSpan) totalVocabCountSpan.textContent = "0";
+                    setSyncStatus("Synced", "green");
+                    return;
+                }
+
+                for (const docSnap of querySnapshot.docs) {
                     const monthId = docSnap.id;
-                    const monthName = docSnap.data().monthName || monthId;
-                    const weeksSnap = await getDocs(collection(db, docSnap.ref.path, 'weeks'));
-                    const weekDocs = weeksSnap.docs.slice().sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
-                    const out = [];
-                    for (const weekDocSnap of weekDocs) {
+                    const monthData = docSnap.data();
+                    const monthName = monthData.monthName || monthId;
+                    
+                    // --- START: MODIFIED ---
+                    // Fetch the weeks subcollection for this month
+                    const weeksCollectionRef = collection(db, docSnap.ref.path, 'weeks');
+                    const weeksQuerySnapshot = await getDocs(weeksCollectionRef);
+                    // --- END: MODIFIED ---
+
+                    for (const weekDocSnap of weeksQuerySnapshot.docs) {
+                        const weekId = weekDocSnap.id;
                         const weekData = weekDocSnap.data();
                         if (!weekData || !weekData.days) continue;
-                        const weekId = weekDocSnap.id;
-                        const weekLabel = weekId.replace('week', 'Week ');
+
+                        let weekVocabs = [];
                         for (const day of weekData.days) {
-                            for (const row of (day.rows || [])) {
+                            for (const row of day.rows) {
                                 if (row.subject?.toLowerCase() === 'vocabulary' && row.vocabData) {
-                                    for (const v of row.vocabData) {
-                                        if (!v || (!v.word && !v.meaning)) continue;
-                                        out.push({ word: v.word || '', meaning: v.meaning || '', antonym: v.antonym || '', monthId, monthName, weekId, weekLabel });
-                                    }
+                                    weekVocabs.push(...row.vocabData);
                                 }
                             }
                         }
-                    }
-                    return out;
-                }));
 
-                const items = perMonth.flat();
-                window.__ccVocabCache = { uid: userId, items };
-                renderVocabList(contentDiv, items);
-                if (totalVocabCountSpan) totalVocabCountSpan.textContent = items.length;
+                        if (weekVocabs.length > 0) {
+                            totalVocabCount += weekVocabs.length;
+                            const weekTitle = weekId.replace('week', 'Week ');
+                            
+                            allVocabsHtml += `<h4>${weekTitle} - ${monthName}</h4>`;
+                            allVocabsHtml += `
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th class="sl-column">SL.</th>
+                                            <th>Word</th>
+                                            <th>Meaning</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${weekVocabs.map((v, index) => `
+                                            <tr>
+                                                <td class="sl-column">${index + 1}</td>
+                                                <td>${escapeHtml(v.word || '')}</td>
+                                                <td>${escapeHtml(v.meaning || '')}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            `;
+                        }
+                    }
+                }
+
+                if (totalVocabCount === 0) {
+                    contentDiv.innerHTML = '<p class="text-center text-gray-500 italic py-10">You have not added any vocabularies to your study plans yet.</p>';
+                } else {
+                    contentDiv.innerHTML = allVocabsHtml;
+                }
+                
+                if (totalVocabCountSpan) totalVocabCountSpan.textContent = totalVocabCount;
                 setSyncStatus("Synced", "green");
 
             } catch (error) {
                 console.error("Error fetching all vocabularies:", error);
-                if (!cached) {
-                    contentDiv.innerHTML = '<div class="c2-empty"><i class="fas fa-triangle-exclamation"></i><b>Could not load vocabularies</b>Please check your connection and press refresh.</div>';
-                    if (totalVocabCountSpan) totalVocabCountSpan.textContent = "Error";
-                }
+                contentDiv.innerHTML = '<p class="text-center text-red-500 py-10">Could not load vocabularies. Please try again.</p>';
+                if (totalVocabCountSpan) totalVocabCountSpan.textContent = "Error";
                 setSyncStatus("Error", "red");
-            } finally {
-                if (refreshBtn) refreshBtn.classList.remove('spin');
             }
         }
-        document.getElementById('vocab-refresh-btn')?.addEventListener('click', displayAllVocabs);
         // --- END: ADD THIS FUNCTION ---
 		
 
@@ -2395,6 +2420,10 @@ function updateMonthUI(monthId, monthData, weeksData) {
                 }
 
                 tickAllTimers();
+                if (typeof tickFullscreenTimer === 'function') tickFullscreenTimer();
+                if (typeof syncMiniTimerDisplay === 'function') syncMiniTimerDisplay();
+
+                if (isGuestMode) return;
 
                 const savePromises = [updateDoc(weekDocRef, { days: daysArray })];
                 for (const otherWeekId in otherWeeksToSave) {
@@ -2753,6 +2782,7 @@ function updateMonthUI(monthId, monthData, weeksData) {
 
             modal.style.display = 'flex';
             tickFullscreenTimer();
+            if (typeof warmMiniPipVideo === 'function') warmMiniPipVideo();
         }
 
         function tickFullscreenTimer() {
@@ -2807,49 +2837,314 @@ function updateMonthUI(monthId, monthData, weeksData) {
             document.getElementById('fullscreen-timer-modal').style.display = 'none';
         });
 
-        // ── Mini Window ──────────────────────────────────────────────────────────
+        // ── Mini Window (Document PiP on top-level, Canvas Video PiP in iframe/fallback, + Inline Mini) ──
         let miniPipWindow = null; // holds the Document PiP window if open
+        let miniPipCanvas = null;
+        let miniPipVideo = null;
+        let miniPipStream = null;
+        let isVideoPipProgrammaticSync = false;
+        let videoPipPausedFrameTimeout = null;
 
-        function syncMiniTimerDisplay() {
+        function getTopSameOriginWindow() {
+            let win = window;
+            try {
+                while (win.parent && win.parent !== win) {
+                    if (win.parent.location.origin !== window.location.origin) break;
+                    win = win.parent;
+                }
+            } catch (_) {}
+            return win;
+        }
+
+        function showPipNotice(message) {
+            const existing = document.getElementById('cc-pip-notice-toast');
+            if (existing) existing.remove();
+            const toast = document.createElement('div');
+            toast.id = 'cc-pip-notice-toast';
+            toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1e1b4b;color:#f8fafc;border:1px solid rgba(165,180,252,0.35);padding:10px 16px;border-radius:10px;font-size:0.8rem;font-weight:500;box-shadow:0 10px 28px rgba(0,0,0,0.45);z-index:100002;max-width:90vw;text-align:center;';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 4200);
+        }
+
+        function getActiveMiniTimerSnapshot() {
             const fsModal = document.getElementById('fullscreen-timer-modal');
-            const miniModal = document.getElementById('mini-timer-modal');
-
-            const pip = miniPipWindow;
-            const sessionEl  = pip ? pip.document.getElementById('mini-timer-session')  : document.getElementById('mini-timer-session');
-            const totalEl    = pip ? pip.document.getElementById('mini-timer-total')    : document.getElementById('mini-timer-total');
-            const subjectEl  = pip ? pip.document.getElementById('mini-timer-subject')  : document.getElementById('mini-timer-subject');
-            const iconEl     = pip ? pip.document.getElementById('mini-timer-startpause-icon') : document.getElementById('mini-timer-startpause-icon');
-
-            if (!pip && (!miniModal || miniModal.style.display === 'none')) return;
-
-            const monthId  = fsModal.dataset.monthId;
-            const weekId   = fsModal.dataset.weekId;
-            const dayIndex = parseInt(fsModal.dataset.dayIndex);
-            if (!monthId) return;
+            if (!fsModal) return null;
+            const monthId = fsModal.dataset.monthId;
+            const weekId = fsModal.dataset.weekId;
+            const dayIndex = parseInt(fsModal.dataset.dayIndex, 10);
+            if (!monthId || !weekId || Number.isNaN(dayIndex)) return null;
 
             const dayData = getDaySectionTimerObjects(monthId, weekId, dayIndex);
-            if (!dayData) return;
+            if (!dayData) return null;
 
-            let timerObj;
-            if (fsModal.dataset.timerScope === 'row') {
-                timerObj = dayData.rows?.[parseInt(fsModal.dataset.rowIndex)]?.timer || getDefaultTimerObj();
-            } else {
-                timerObj = dayData.dayTimer || getDefaultTimerObj();
-            }
+            const isRow = fsModal.dataset.timerScope === 'row';
+            const rowIndex = isRow ? parseInt(fsModal.dataset.rowIndex, 10) : null;
+            const timerObj = isRow
+                ? (dayData.rows?.[rowIndex]?.timer || getDefaultTimerObj())
+                : (dayData.dayTimer || getDefaultTimerObj());
 
-            // Always show Day total study time
             let totalToShow = getTimerLiveValues(dayData.dayTimer || getDefaultTimerObj()).total;
             (dayData.rows || []).forEach(row => {
-                if (row && row.timer) {
-                    totalToShow += getTimerLiveValues(row.timer).total;
-                }
+                if (row && row.timer) totalToShow += getTimerLiveValues(row.timer).total;
             });
 
             const { session } = getTimerLiveValues(timerObj);
-            if (sessionEl) sessionEl.textContent = formatTimerHMS(session);
-            if (totalEl)   totalEl.textContent   = formatTimerHMS(totalToShow);
-            if (subjectEl) subjectEl.textContent = document.getElementById('fullscreen-timer-subject').textContent;
-            if (iconEl)    iconEl.className = timerObj.isRunning ? 'fas fa-pause' : 'fas fa-play';
+            const subject = (document.getElementById('fullscreen-timer-subject')?.textContent || '').trim() || `Day ${dayData.dayNumber || ''}`;
+
+            return {
+                monthId,
+                weekId,
+                dayIndex,
+                rowIndex,
+                timerObj,
+                isRunning: !!timerObj.isRunning,
+                sessionSeconds: session,
+                totalSeconds: totalToShow,
+                subject
+            };
+        }
+
+        function isVideoPipActive() {
+            return Boolean(miniPipVideo && document.pictureInPictureElement === miniPipVideo);
+        }
+
+        function drawMiniPipCanvas(snap) {
+            if (!miniPipCanvas || !snap) return;
+            const ctx = miniPipCanvas.getContext('2d');
+            if (!ctx) return;
+            const w = miniPipCanvas.width;
+            const h = miniPipCanvas.height;
+
+            const bg = ctx.createLinearGradient(0, 0, w, h);
+            bg.addColorStop(0, '#1a1a2e');
+            bg.addColorStop(1, '#16213e');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, w, h);
+
+            // Top bar
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+            ctx.fillRect(0, 0, w, 40);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+            ctx.fillRect(0, 40, w, 1);
+
+            ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = '#9ca3af';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('STUDY TIMER', 16, 21);
+
+            // Status pill on right of header
+            const statusText = snap.isRunning ? '● RUNNING' : '❚❚ PAUSED';
+            ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = snap.isRunning ? '#34d399' : '#fbbf24';
+            ctx.textAlign = 'right';
+            ctx.fillText(statusText, w - 16, 21);
+
+            // Subject line
+            ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = '#cbd5e1';
+            ctx.textAlign = 'center';
+            let subj = snap.subject || 'Study Timer';
+            while (subj.length > 3 && ctx.measureText(subj).width > w - 36) {
+                subj = subj.slice(0, -4).trimEnd() + '...';
+            }
+            ctx.fillText(subj, w / 2, 74);
+
+            // Main Session Timer
+            ctx.font = '800 54px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText(formatTimerHMS(snap.sessionSeconds), w / 2, 134);
+
+            // Day Total
+            ctx.font = '700 19px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+            ctx.fillStyle = '#34d399';
+            ctx.fillText(`Total ${formatTimerHMS(snap.totalSeconds)}`, w / 2, 186);
+
+            // Hint footer
+            ctx.font = '500 12px system-ui, -apple-system, sans-serif';
+            ctx.fillStyle = '#64748b';
+            ctx.fillText('Floating PiP — Use Play/Pause button below', w / 2, 226);
+        }
+
+        function setMiniTimerRunningState(shouldRun) {
+            const snap = getActiveMiniTimerSnapshot();
+            if (!snap) return;
+            if (Boolean(snap.isRunning) === Boolean(shouldRun)) return;
+            updateTimerState(snap.monthId, snap.weekId, snap.dayIndex, snap.rowIndex, 'startpause');
+        }
+
+        function syncVideoPipPlaybackState(isRunning) {
+            if (!miniPipVideo || !isVideoPipActive()) return;
+            clearTimeout(videoPipPausedFrameTimeout);
+
+            if (isRunning) {
+                if (miniPipVideo.paused) {
+                    isVideoPipProgrammaticSync = true;
+                    miniPipVideo.play().catch(() => {}).finally(() => {
+                        setTimeout(() => { isVideoPipProgrammaticSync = false; }, 120);
+                    });
+                }
+            } else {
+                // Briefly ensure one rendered frame with PAUSED badge, then pause <video> so OS PiP button shows Play
+                isVideoPipProgrammaticSync = true;
+                const doPause = () => {
+                    isVideoPipProgrammaticSync = true;
+                    try { miniPipVideo.pause(); } catch (_) {}
+                    setTimeout(() => { isVideoPipProgrammaticSync = false; }, 120);
+                };
+                if (miniPipVideo.paused) {
+                    miniPipVideo.play().then(() => {
+                        videoPipPausedFrameTimeout = setTimeout(doPause, 140);
+                    }).catch(doPause);
+                } else {
+                    videoPipPausedFrameTimeout = setTimeout(doPause, 140);
+                }
+            }
+        }
+
+        function syncVideoPipMediaSession(snap) {
+            if (!('mediaSession' in navigator) || !snap) return;
+            try {
+                if (typeof MediaMetadata !== 'undefined') {
+                    navigator.mediaSession.metadata = new MediaMetadata({
+                        title: `${snap.subject} — ${formatTimerHMS(snap.sessionSeconds)}`,
+                        artist: 'ClassCaddy Study Timer',
+                        album: `Day Total ${formatTimerHMS(snap.totalSeconds)}`
+                    });
+                }
+                navigator.mediaSession.playbackState = snap.isRunning ? 'playing' : 'paused';
+            } catch (_) {}
+        }
+
+        function canUseVideoPip() {
+            return Boolean(
+                document.pictureInPictureEnabled &&
+                typeof HTMLVideoElement !== 'undefined' &&
+                typeof HTMLVideoElement.prototype.requestPictureInPicture === 'function' &&
+                typeof HTMLCanvasElement !== 'undefined' &&
+                typeof HTMLCanvasElement.prototype.captureStream === 'function'
+            );
+        }
+
+        function warmMiniPipVideo() {
+            if (!canUseVideoPip()) return null;
+            if (!miniPipCanvas) {
+                miniPipCanvas = document.createElement('canvas');
+                miniPipCanvas.width = 420;
+                miniPipCanvas.height = 250;
+            }
+            if (!miniPipVideo) {
+                miniPipVideo = document.createElement('video');
+                miniPipVideo.id = 'mini-pip-video';
+                miniPipVideo.muted = true;
+                miniPipVideo.playsInline = true;
+                miniPipVideo.autoplay = true;
+                miniPipVideo.style.cssText = 'position:fixed;bottom:0;right:0;width:2px;height:2px;opacity:0.001;pointer-events:none;z-index:-1;';
+                document.body.appendChild(miniPipVideo);
+
+                miniPipVideo.addEventListener('play', () => {
+                    if (isVideoPipProgrammaticSync || !isVideoPipActive()) return;
+                    setMiniTimerRunningState(true);
+                });
+                miniPipVideo.addEventListener('pause', () => {
+                    if (isVideoPipProgrammaticSync || !isVideoPipActive()) return;
+                    setMiniTimerRunningState(false);
+                    const snap = getActiveMiniTimerSnapshot();
+                    if (snap) {
+                        drawMiniPipCanvas({ ...snap, isRunning: false });
+                        syncVideoPipPlaybackState(false);
+                    }
+                });
+                miniPipVideo.addEventListener('leavepictureinpicture', () => {
+                    clearTimeout(videoPipPausedFrameTimeout);
+                    isVideoPipProgrammaticSync = false;
+                });
+
+                if ('mediaSession' in navigator) {
+                    try {
+                        navigator.mediaSession.setActionHandler('play', () => {
+                            setMiniTimerRunningState(true);
+                            if (isVideoPipActive()) syncVideoPipPlaybackState(true);
+                        });
+                        navigator.mediaSession.setActionHandler('pause', () => {
+                            setMiniTimerRunningState(false);
+                            if (isVideoPipActive()) syncVideoPipPlaybackState(false);
+                        });
+                        navigator.mediaSession.setActionHandler('stop', () => {
+                            const snap = getActiveMiniTimerSnapshot();
+                            if (snap) updateTimerState(snap.monthId, snap.weekId, snap.dayIndex, snap.rowIndex, 'end');
+                            if (isVideoPipActive()) syncVideoPipPlaybackState(false);
+                        });
+                    } catch (_) {}
+                }
+            }
+
+            const snap = getActiveMiniTimerSnapshot();
+            if (snap) drawMiniPipCanvas(snap);
+
+            if (!miniPipStream) {
+                miniPipStream = miniPipCanvas.captureStream(2);
+                miniPipVideo.srcObject = miniPipStream;
+            }
+            if (!isVideoPipActive() && miniPipVideo.paused) {
+                isVideoPipProgrammaticSync = true;
+                miniPipVideo.play().catch(() => {}).finally(() => {
+                    setTimeout(() => { isVideoPipProgrammaticSync = false; }, 120);
+                });
+            }
+            return miniPipVideo;
+        }
+
+        function syncMiniTimerDisplay() {
+            const miniModal = document.getElementById('mini-timer-modal');
+            const pip = miniPipWindow;
+            const pipAlive = Boolean(pip && !pip.closed);
+            if (pip && pip.closed) miniPipWindow = null;
+
+            const videoPipOn = isVideoPipActive();
+            const inlineVisible = Boolean(miniModal && miniModal.style.display !== 'none');
+            if (!pipAlive && !videoPipOn && !inlineVisible) return;
+
+            const snap = getActiveMiniTimerSnapshot();
+            if (!snap) return;
+
+            if (pipAlive) {
+                try {
+                    const pDoc = pip.document;
+                    const sessionEl = pDoc.getElementById('mini-timer-session');
+                    const totalEl   = pDoc.getElementById('mini-timer-total');
+                    const subjectEl = pDoc.getElementById('mini-timer-subject');
+                    const playBtn   = pDoc.getElementById('mini-timer-startpause-btn');
+                    if (sessionEl) sessionEl.textContent = formatTimerHMS(snap.sessionSeconds);
+                    if (totalEl)   totalEl.textContent   = formatTimerHMS(snap.totalSeconds);
+                    if (subjectEl) subjectEl.textContent = snap.subject;
+                    if (playBtn)   playBtn.dataset.running = snap.isRunning ? 'true' : 'false';
+                } catch (_) {
+                    miniPipWindow = null;
+                }
+            }
+
+            if (inlineVisible) {
+                const sessionEl = document.getElementById('mini-timer-session');
+                const totalEl   = document.getElementById('mini-timer-total');
+                const subjectEl = document.getElementById('mini-timer-subject');
+                const iconEl    = document.getElementById('mini-timer-startpause-icon');
+                if (sessionEl) sessionEl.textContent = formatTimerHMS(snap.sessionSeconds);
+                if (totalEl)   totalEl.textContent   = formatTimerHMS(snap.totalSeconds);
+                if (subjectEl) subjectEl.textContent = snap.subject;
+                if (iconEl)    iconEl.className = snap.isRunning ? 'fas fa-pause' : 'fas fa-play';
+            }
+
+            if (videoPipOn) {
+                drawMiniPipCanvas(snap);
+                syncVideoPipMediaSession(snap);
+                if (snap.isRunning && miniPipVideo.paused) {
+                    syncVideoPipPlaybackState(true);
+                } else if (!snap.isRunning && !miniPipVideo.paused && !isVideoPipProgrammaticSync) {
+                    syncVideoPipPlaybackState(false);
+                }
+            }
         }
         setInterval(syncMiniTimerDisplay, 1000);
 
@@ -2857,99 +3152,236 @@ function updateMonthUI(monthId, monthData, weeksData) {
             return `
                 <style>
                     *{box-sizing:border-box;margin:0;padding:0;}
-                    html,body{width:100%;height:auto;overflow:hidden;}
+                    html,body{width:100%;height:100%;overflow:hidden;}
                     ${getSelfHostedPrintFontsCss()}
-                    body{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;font-family:'Inter','Kalpurush',sans-serif;}
-                    .body{padding:10px 10px 8px;text-align:center;}
-                    #mini-timer-subject{font-size:.65rem;color:#9ca3af;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-                    #mini-timer-session{font-family:monospace;font-size:2.2rem;font-weight:800;letter-spacing:.04em;line-height:1.1;}
-                    #mini-timer-total{font-family:monospace;font-size:.75rem;color:#34d399;margin-top:2px;}
-                    .btns{display:flex;gap:8px;justify-content:center;margin-top:8px;}
-                    .play-btn{width:34px;height:34px;border-radius:50%;border:none;background:#10b981;color:#fff;font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
-                    .stop-btn{width:34px;height:34px;border-radius:50%;border:none;background:#ef4444;color:#fff;font-size:.85rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+                    body{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;font-family:'Inter','Kalpurush',system-ui,sans-serif;display:flex;flex-direction:column;}
+                    .titlebar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(255,255,255,0.07);border-bottom:1px solid rgba(255,255,255,0.08);user-select:none;}
+                    .titlebar-label{font-size:0.65rem;font-weight:700;color:#9ca3af;letter-spacing:0.06em;text-transform:uppercase;}
+                    .titlebar-actions{display:flex;gap:6px;align-items:center;}
+                    .tbtn{width:20px;height:20px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:transform 0.12s ease,filter 0.12s ease;}
+                    .tbtn:hover{transform:scale(1.08);filter:brightness(1.08);}
+                    .tbtn-pin{background:rgba(251,191,36,0.9);color:#78350f;}
+                    .tbtn-max{background:rgba(52,211,153,0.9);color:#065f46;}
+                    .tbtn-close{background:rgba(239,68,68,0.9);color:#fff;}
+                    .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 12px 12px;text-align:center;}
+                    #mini-timer-subject{font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                    #mini-timer-session{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:2.1rem;font-weight:800;letter-spacing:0.04em;line-height:1.1;}
+                    #mini-timer-total{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:0.85rem;color:#34d399;margin-top:4px;}
+                    .btns{display:flex;gap:10px;justify-content:center;margin-top:12px;}
+                    .play-btn,.stop-btn{width:38px;height:38px;border-radius:50%;border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.12s ease,filter 0.12s ease;}
+                    .play-btn:hover,.stop-btn:hover{transform:scale(1.06);filter:brightness(1.08);}
+                    .play-btn{background:#10b981;}
+                    .stop-btn{background:#ef4444;}
+                    .play-btn .icon-pause{display:none;}
+                    .play-btn[data-running="true"] .icon-play{display:none;}
+                    .play-btn[data-running="true"] .icon-pause{display:block;}
                 </style>
-                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+                <div class="titlebar">
+                    <span class="titlebar-label">Timer</span>
+                    <div class="titlebar-actions">
+                        <button class="tbtn tbtn-pin" id="mini-timer-pin-btn" title="Dock inside page" aria-label="Dock inside page">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+                        </button>
+                        <button class="tbtn tbtn-max" id="mini-timer-maximize-btn" title="Maximize" aria-label="Maximize">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                        <button class="tbtn tbtn-close" id="mini-timer-close-btn" title="Close" aria-label="Close">
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                        </button>
+                    </div>
+                </div>
                 <div class="body">
                     <div id="mini-timer-subject"></div>
                     <div id="mini-timer-session">00:00:00</div>
                     <div id="mini-timer-total">00:00:00</div>
                     <div class="btns">
-                        <button class="play-btn" id="mini-timer-startpause-btn"><i id="mini-timer-startpause-icon" class="fas fa-play"></i></button>
-                        <button class="stop-btn" id="mini-timer-end-btn"><i class="fas fa-stop"></i></button>
+                        <button class="play-btn" id="mini-timer-startpause-btn" data-running="false" title="Start / Pause" aria-label="Start or Pause">
+                            <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                            <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                        </button>
+                        <button class="stop-btn" id="mini-timer-end-btn" title="Reset Session" aria-label="Stop and Reset">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                        </button>
                     </div>
                 </div>`;
         }
 
-        function wireMiniButtons(doc, closeFn, maximizeFn) {
+        function wireMiniButtons(doc, closeFn, maximizeFn, pinFn) {
             const fsModal = document.getElementById('fullscreen-timer-modal');
-            doc.getElementById('mini-timer-startpause-btn')?.addEventListener('click', () => {
-                const rowIndex = fsModal.dataset.timerScope === 'row' ? parseInt(fsModal.dataset.rowIndex) : null;
-                updateTimerState(fsModal.dataset.monthId, fsModal.dataset.weekId, parseInt(fsModal.dataset.dayIndex), rowIndex, 'startpause')
-                    .then(() => { tickFullscreenTimer(); syncMiniTimerDisplay(); });
-            });
-            doc.getElementById('mini-timer-end-btn')?.addEventListener('click', () => {
-                const rowIndex = fsModal.dataset.timerScope === 'row' ? parseInt(fsModal.dataset.rowIndex) : null;
-                updateTimerState(fsModal.dataset.monthId, fsModal.dataset.weekId, parseInt(fsModal.dataset.dayIndex), rowIndex, 'end')
-                    .then(() => { tickFullscreenTimer(); syncMiniTimerDisplay(); });
-            });
+            const bindAction = (id, handler) => {
+                const el = doc.getElementById(id);
+                if (!el) return;
+                // Stop titlebar drag handlers from capturing pointer events on buttons
+                el.addEventListener('mousedown', (e) => e.stopPropagation());
+                el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
+                el.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    handler(e);
+                });
+            };
 
+            bindAction('mini-timer-startpause-btn', () => {
+                const rowIndex = fsModal?.dataset.timerScope === 'row' ? parseInt(fsModal.dataset.rowIndex, 10) : null;
+                if (!fsModal?.dataset.monthId) return;
+                updateTimerState(fsModal.dataset.monthId, fsModal.dataset.weekId, parseInt(fsModal.dataset.dayIndex, 10), rowIndex, 'startpause')
+                    .then(() => { tickFullscreenTimer(); syncMiniTimerDisplay(); });
+            });
+            bindAction('mini-timer-end-btn', () => {
+                const rowIndex = fsModal?.dataset.timerScope === 'row' ? parseInt(fsModal.dataset.rowIndex, 10) : null;
+                if (!fsModal?.dataset.monthId) return;
+                updateTimerState(fsModal.dataset.monthId, fsModal.dataset.weekId, parseInt(fsModal.dataset.dayIndex, 10), rowIndex, 'end')
+                    .then(() => { tickFullscreenTimer(); syncMiniTimerDisplay(); });
+            });
+            if (typeof closeFn === 'function') bindAction('mini-timer-close-btn', closeFn);
+            if (typeof maximizeFn === 'function') bindAction('mini-timer-maximize-btn', maximizeFn);
+            if (typeof pinFn === 'function') bindAction('mini-timer-pin-btn', pinFn);
         }
 
-        async function openMiniWindow() {
+        async function closeActivePipWindows({ keepInline = false } = {}) {
+            if (miniPipWindow && !miniPipWindow.closed) {
+                try { miniPipWindow.close(); } catch (_) {}
+            }
+            miniPipWindow = null;
+
+            if (document.pictureInPictureElement) {
+                try { await document.exitPictureInPicture(); } catch (_) {}
+            }
+            if (!keepInline) {
+                const mini = document.getElementById('mini-timer-modal');
+                if (mini) mini.style.display = 'none';
+            }
+        }
+
+        async function openVideoPip() {
+            if (!canUseVideoPip()) return false;
+            const video = warmMiniPipVideo();
+            if (!video) return false;
+
+            const snap = getActiveMiniTimerSnapshot();
+            if (snap) drawMiniPipCanvas(snap);
+
+            try {
+                if (video.paused || video.readyState < 1) {
+                    isVideoPipProgrammaticSync = true;
+                    await video.play();
+                    if (video.readyState < 1) {
+                        await new Promise((resolve) => {
+                            const timer = setTimeout(resolve, 1500);
+                            video.addEventListener('loadedmetadata', () => {
+                                clearTimeout(timer);
+                                resolve();
+                            }, { once: true });
+                        });
+                    }
+                    isVideoPipProgrammaticSync = false;
+                }
+
+                await video.requestPictureInPicture();
+                if (snap) {
+                    drawMiniPipCanvas(snap);
+                    syncVideoPipMediaSession(snap);
+                    if (!snap.isRunning) {
+                        syncVideoPipPlaybackState(false);
+                    }
+                }
+                return true;
+            } catch (err) {
+                isVideoPipProgrammaticSync = false;
+                console.warn('Video PiP failed:', err);
+                return false;
+            }
+        }
+
+        async function openMiniWindow(options = {}) {
             const fsModal = document.getElementById('fullscreen-timer-modal');
+            const mini = document.getElementById('mini-timer-modal');
+            const pipHostWin = getTopSameOriginWindow();
+            const isTrueTopWindow = (pipHostWin === pipHostWin.top);
+            const canDocPip = isTrueTopWindow && ('documentPictureInPicture' in pipHostWin);
 
-            if ('documentPictureInPicture' in window) {
-                try {
-                    miniPipWindow = await window.documentPictureInPicture.requestWindow({
-                        width: 250,
-                        height: 200,
-                        disallowReturnToOpener: false,
-                    });
-
-                    miniPipWindow.document.body.innerHTML = buildPipHTML();
-
-                    [...document.styleSheets].forEach(ss => {
-                        try {
-                            if (ss.href && ss.href.includes('font-awesome')) {
-                                const link = miniPipWindow.document.createElement('link');
-                                link.rel = 'stylesheet'; link.href = ss.href;
-                                miniPipWindow.document.head.appendChild(link);
-                            }
-                        } catch(_) {}
-                    });
-
-                    syncMiniTimerDisplay();
-
-                    wireMiniButtons(
-                        miniPipWindow.document,
-                        () => { miniPipWindow.close(); miniPipWindow = null; },
-                        () => {
-                            miniPipWindow.close(); miniPipWindow = null;
-                            fsModal.style.display = 'flex';
-                            tickFullscreenTimer();
+            if (!options.forceInline) {
+                // Tier 1: True OS-level Document Picture-in-Picture (when top window is same-origin)
+                if (canDocPip) {
+                    try {
+                        if (miniPipWindow && !miniPipWindow.closed) {
+                            try { miniPipWindow.close(); } catch (_) {}
                         }
-                    );
+                        if (document.pictureInPictureElement) {
+                            document.exitPictureInPicture().catch(() => {});
+                        }
+                        miniPipWindow = await pipHostWin.documentPictureInPicture.requestWindow({
+                            width: 240,
+                            height: 225,
+                            disallowReturnToOpener: false,
+                        });
 
-                    miniPipWindow.addEventListener('pagehide', () => { miniPipWindow = null; });
+                        miniPipWindow.document.body.innerHTML = buildPipHTML();
+                        syncMiniTimerDisplay();
+
+                        wireMiniButtons(
+                            miniPipWindow.document,
+                            () => {
+                                if (miniPipWindow && !miniPipWindow.closed) miniPipWindow.close();
+                                miniPipWindow = null;
+                            },
+                            () => {
+                                if (miniPipWindow && !miniPipWindow.closed) miniPipWindow.close();
+                                miniPipWindow = null;
+                                try { pipHostWin.focus(); window.focus(); } catch (_) {}
+                                fsModal.style.display = 'flex';
+                                tickFullscreenTimer();
+                            },
+                            () => {
+                                if (miniPipWindow && !miniPipWindow.closed) miniPipWindow.close();
+                                miniPipWindow = null;
+                                openMiniWindow({ forceInline: true });
+                            }
+                        );
+
+                        miniPipWindow.addEventListener('pagehide', () => { miniPipWindow = null; });
+                        if (mini) mini.style.display = 'none';
+                        fsModal.style.display = 'none';
+                        return;
+                    } catch (err) {
+                        console.warn('Document PiP failed, trying Video PiP fallback:', err);
+                        miniPipWindow = null;
+                    }
+                }
+
+                // Tier 2: Canvas-to-Video Picture-in-Picture (works inside iframes & cross-origin preview + Safari/Edge/Chrome)
+                const videoPipOpened = await openVideoPip();
+                if (videoPipOpened) {
+                    if (mini) mini.style.display = 'none';
                     fsModal.style.display = 'none';
                     return;
-                } catch(err) {
-                    console.warn('Document PiP failed, using fallback mini window:', err);
-                    miniPipWindow = null;
+                }
+
+                if (options.forcePopout) {
+                    showPipNotice('Floating PiP above other apps is blocked in this embedded preview. Open the site directly in a browser tab.');
                 }
             }
 
-            // Fallback: draggable inline mini modal
-            const mini = document.getElementById('mini-timer-modal');
+            // Tier 3: Draggable inline mini modal
+            if (miniPipWindow && !miniPipWindow.closed) {
+                try { miniPipWindow.close(); } catch (_) {}
+                miniPipWindow = null;
+            }
+            if (document.pictureInPictureElement) {
+                document.exitPictureInPicture().catch(() => {});
+            }
             mini.style.display = 'block';
             fsModal.style.display = 'none';
             syncMiniTimerDisplay();
             makeDraggable(mini, document.getElementById('mini-timer-titlebar'));
         }
 
-        document.getElementById('fullscreen-timer-mini-btn')?.addEventListener('click', openMiniWindow);
+        const fsMiniBtn = document.getElementById('fullscreen-timer-mini-btn');
+        fsMiniBtn?.addEventListener('pointerenter', () => warmMiniPipVideo());
+        fsMiniBtn?.addEventListener('click', () => openMiniWindow());
 
-        // Inline mini modal buttons
+        // Inline mini modal buttons (all 5: Play/Pause, Stop, Close, Maximize, Pin)
+        const inlinePinBtn = document.getElementById('mini-timer-pin-btn');
+        inlinePinBtn?.addEventListener('pointerenter', () => warmMiniPipVideo());
         wireMiniButtons(
             document,
             () => { document.getElementById('mini-timer-modal').style.display = 'none'; },
@@ -2957,21 +3389,43 @@ function updateMonthUI(monthId, monthData, weeksData) {
                 document.getElementById('mini-timer-modal').style.display = 'none';
                 document.getElementById('fullscreen-timer-modal').style.display = 'flex';
                 tickFullscreenTimer();
-            }
+            },
+            () => openMiniWindow({ forcePopout: true })
         );
 
+        window.addEventListener('pagehide', () => {
+            if (miniPipWindow && !miniPipWindow.closed) {
+                try { miniPipWindow.close(); } catch (_) {}
+            }
+            miniPipWindow = null;
+        });
+
         function makeDraggable(el, handle) {
-            let startX, startY, startLeft, startTop;
+            if (!el || !handle || handle.dataset.dragBound === 'true') return;
+            handle.dataset.dragBound = 'true';
+
+            let startX = 0, startY = 0, startLeft = 0, startTop = 0, draggingTouch = false;
+            const clampPosition = (left, top) => {
+                const maxLeft = Math.max(0, window.innerWidth - el.offsetWidth);
+                const maxTop = Math.max(0, window.innerHeight - el.offsetHeight);
+                return {
+                    left: Math.min(Math.max(0, left), maxLeft),
+                    top: Math.min(Math.max(0, top), maxTop)
+                };
+            };
+
             handle.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
                 e.preventDefault();
                 const rect = el.getBoundingClientRect();
                 startX = e.clientX; startY = e.clientY;
                 startLeft = rect.left; startTop = rect.top;
                 el.style.right = 'auto'; el.style.bottom = 'auto';
                 el.style.left = startLeft + 'px'; el.style.top = startTop + 'px';
-                function onMove(e) {
-                    el.style.left = (startLeft + e.clientX - startX) + 'px';
-                    el.style.top  = (startTop  + e.clientY - startY) + 'px';
+                function onMove(ev) {
+                    const pos = clampPosition(startLeft + ev.clientX - startX, startTop + ev.clientY - startY);
+                    el.style.left = pos.left + 'px';
+                    el.style.top  = pos.top + 'px';
                 }
                 function onUp() {
                     document.removeEventListener('mousemove', onMove);
@@ -2981,6 +3435,8 @@ function updateMonthUI(monthId, monthData, weeksData) {
                 document.addEventListener('mouseup', onUp);
             });
             handle.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button')) { draggingTouch = false; return; }
+                draggingTouch = true;
                 const t = e.touches[0];
                 const rect = el.getBoundingClientRect();
                 startX = t.clientX; startY = t.clientY;
@@ -2989,10 +3445,13 @@ function updateMonthUI(monthId, monthData, weeksData) {
                 el.style.left = startLeft + 'px'; el.style.top = startTop + 'px';
             }, { passive: true });
             handle.addEventListener('touchmove', (e) => {
+                if (!draggingTouch) return;
                 const t = e.touches[0];
-                el.style.left = (startLeft + t.clientX - startX) + 'px';
-                el.style.top  = (startTop  + t.clientY - startY) + 'px';
+                const pos = clampPosition(startLeft + t.clientX - startX, startTop + t.clientY - startY);
+                el.style.left = pos.left + 'px';
+                el.style.top  = pos.top + 'px';
             }, { passive: true });
+            handle.addEventListener('touchend', () => { draggingTouch = false; }, { passive: true });
         }
         // ── End Mini Window ──────────────────────────────────────────────────────
 
@@ -7647,16 +8106,6 @@ showResultsSheetBtn.addEventListener('click', () => {
     resultSheetModal.style.display = 'block';
     loadAndDisplayResults();
 });
-initResultsInteractivity(byDayResultsList);
-initResultsInteractivity(subjectSubTabsContent);
-document.getElementById('results-refresh-btn')?.addEventListener('click', async () => {
-    const btn = document.getElementById('results-refresh-btn');
-    btn?.classList.add('spin');
-    savedResultsCache = null;
-    await loadAndDisplayResults();
-    if (tabContentReviewYourself && !tabContentReviewYourself.classList.contains('hidden')) loadReviewWrongAnswers();
-    btn?.classList.remove('spin');
-});
 
 // --- Tab Switching (Updated for 3 Tabs) ---
 tabBtnByDay.addEventListener('click', () => {
@@ -7717,9 +8166,9 @@ async function loadAndDisplayResults() {
     }
 
     // Set loading state
-    byDayResultsList.innerHTML = skeletonHtml();
+    byDayResultsList.innerHTML = getListSkeleton();
     subjectSubTabsNav.innerHTML = '';
-    subjectSubTabsContent.innerHTML = skeletonHtml();
+    subjectSubTabsContent.innerHTML = getListSkeleton();
 
     try {
         console.log("Fetching results from Firestore...");
@@ -7750,7 +8199,6 @@ function renderResults(allResults) {
     const byDayStats = calculateOverallStats(allResults); // Stats for ALL results
     // We pass 'by-day' to createResultsTable to use the correct topicName
     byDayResultsList.innerHTML = createResultsTable(allResults, 'by-day', byDayStats);
-    primeResultViews(byDayResultsList);
 
     // --- 2. Render "By Subject" Tab ---
     
@@ -7797,8 +8245,6 @@ function renderResults(allResults) {
             `;
         }).join('');
 
-        primeResultViews(subjectSubTabsContent);
-
         // Add event listeners for sub-tabs
         subjectSubTabsNav.querySelectorAll('.result-tab-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -7844,10 +8290,95 @@ function calculateOverallStats(results) {
     };
 }
 
-function createResultsTable(results, tableType, stats) {
-    // UI lives in study-modals-v2.js; the class names / data-attributes it emits
-    // (.view-saved-result-btn, .topic-link, .progress-chart-btn) keep the listeners below working.
-    return buildResultsView(results, tableType, stats, { formatTime });
+function createResultsTable(results, tableType, stats) { 
+    if (results.length === 0) {
+        return `<p class="text-center text-gray-500 italic py-10">No results found for this view.</p>`;
+    }
+
+    const rows = results.map((res, index) => {
+        const date = res.saveTimestamp?.toDate ? res.saveTimestamp.toDate().toLocaleDateString('en-US', {
+            year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+        }) : 'N/A';
+        
+        let topicDisplayName = '';
+        if (tableType === 'by-day') {
+            topicDisplayName = res.topicName;
+        } else { 
+            topicDisplayName = res.topicDetail;
+        }
+        
+        const topicLinkHtml = `
+            <a href="${res.topicLink || '#'}" class="topic-link" 
+               data-link="${res.topicLink || '#'}" 
+               data-link-type="${res.topicLink?.startsWith('#day') ? 'day' : (res.topicLink ? 'modal' : 'none')}">
+                ${escapeHtml(topicDisplayName)}
+            </a>
+        `;
+        
+        // --- NEW COLUMN LOGIC ---
+        const weakPointBadge = res.isWeakness 
+            ? `<span class="px-2 py-1 bg-amber-100 text-amber-700 text-xs font-bold rounded-full">Yes</span>` 
+            : `<span class="text-gray-300">-</span>`;
+        // ------------------------
+        
+        return `
+            <tr>
+                <td class="sl-col">${index + 1}</td>
+                <td class="date-col">${date}</td>
+                <td class="topic-col">${topicLinkHtml}</td>
+                
+                <td class="text-center">${weakPointBadge}</td> 
+                
+                <td class="score-col">${res.finalScore.toFixed(2)}</td>
+                <td class="score-col">${res.totalQuestions}</td>
+                <td class="time-col">${formatTime(res.timeTakenInSeconds)}</td> 
+                <td class="percent-col ${res.percentage >= 50 ? 'text-emerald-600' : 'text-red-600'}">${res.percentage}%</td>
+                <td class="view-col">
+                    <button class="action-button action-button-secondary text-xs view-saved-result-btn" data-result-id="${res.id}">
+                        <i class="fas fa-eye mr-1"></i> View
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+
+    const chartButtonType = (tableType === 'by-day') ? 'all' : 'subject';
+
+    return `
+        <table>
+            <thead>
+                <tr>
+                    <th class="sl-col">SL.</th>
+                    <th class="date-col">Date</th>
+                    <th class="topic-col">Exam Topic</th>
+                    
+                    <th class="text-center" style="width: 100px;">Weak Points</th>
+                    
+                    <th class="score-col">Obtained</th>
+                    <th class="score-col">Full</th> 
+                    <th class="time-col">Time Taken</th> 
+                    <th class="percent-col">Percentage</th>
+                    <th class="view-col">Summary</th>
+                </tr>
+            </thead>
+            <tbody>
+                ${rows}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th colspan="4">Overall Performance</th> <th class="score-col">${stats.totalObtained.toFixed(2)}</th>
+                    <th class="score-col">${stats.totalFull}</th>
+                    <th class="time-col">${formatTime(stats.totalTime)}</th>
+                    <th class="percent-col">${stats.overallPercentage}%</th>
+                    <th class="view-col">
+                        <button class="action-button progress-chart-btn" data-chart-type="${chartButtonType}">
+                            <i class="fas fa-chart-line mr-1"></i> Your Progress
+                        </button>
+                        </th>
+                </tr>
+            </tfoot>
+        </table>
+    `;
 }
 
 // --- Attach Listeners for "View" Buttons ---
@@ -9481,77 +10012,122 @@ async function displayMcqMenu() {
     if (!auth.currentUser) { showCustomAlert("Please log in."); return; }
     
     masterMcqModal.style.display = "block";
-
-    const uid = auth.currentUser.uid;
-    const cached = (window.__ccMcqCache && window.__ccMcqCache.uid === uid) ? window.__ccMcqCache.months : null;
-    if (cached) renderMcqRepository(masterMcqMenuContent, cached);
-    else masterMcqMenuContent.innerHTML = skeletonHtml();
-
-    const refreshBtn = document.getElementById('mcq-repo-refresh-btn');
-    if (refreshBtn) refreshBtn.classList.add('spin');
+    masterMcqMenuContent.innerHTML = getListSkeleton();
 
     try {
+        const userId = auth.currentUser.uid;
         const appId = "study-plan17";
-        const q = query(collection(db, `artifacts/${appId}/users/${uid}/studyPlans`), orderBy(documentId(), "asc"));
-        const monthsSnap = await getDocs(q);
+        const q = query(collection(db, `artifacts/${appId}/users/${userId}/studyPlans`), orderBy(documentId(), "asc"));
+        const querySnapshot = await getDocs(q);
 
-        // Load every month's weeks in parallel (was sequential before).
-        const months = await Promise.all(monthsSnap.docs.map(async (docSnap) => {
+        let html = '';
+        let totalLifetimeMcqs = 0;
+        let monthsHtml = '';
+
+        for (const docSnap of querySnapshot.docs) {
             const monthId = docSnap.id;
-            const monthName = docSnap.data().monthName || monthId;
-            const weeksSnap = await getDocs(collection(db, docSnap.ref.path, 'weeks'));
-            const sortedWeeks = weeksSnap.docs.slice().sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }));
+            const monthData = docSnap.data();
+            const monthName = monthData.monthName || monthId;
+            
+            // Fetch Weeks
+            const weeksRef = collection(db, docSnap.ref.path, 'weeks');
+            const weeksSnap = await getDocs(weeksRef);
+            const sortedWeeks = weeksSnap.docs.sort((a, b) => a.id.localeCompare(b.id));
 
-            const weeks = [];
-            let monthCount = 0;
+            let monthMcqCount = 0;
+            let weeksHtml = '';
+
             for (const weekDoc of sortedWeeks) {
+                const weekId = weekDoc.id;
                 const weekData = weekDoc.data();
                 if (!weekData.days) continue;
 
-                const days = [];
-                let weekCount = 0;
+                let weekMcqCount = 0;
+                let daysHtml = '';
+
                 weekData.days.forEach(day => {
                     const subjectCounts = {};
                     let dayTotal = 0;
+
                     day.rows?.forEach(row => {
                         if (row.mcqData && row.mcqData.length > 0) {
                             const sub = row.subject || 'General';
-                            subjectCounts[sub] = (subjectCounts[sub] || 0) + row.mcqData.length;
+                            if (!subjectCounts[sub]) subjectCounts[sub] = 0;
+                            subjectCounts[sub] += row.mcqData.length;
                             dayTotal += row.mcqData.length;
                         }
                     });
+
                     if (dayTotal > 0) {
-                        weekCount += dayTotal;
-                        days.push({
-                            dayNumber: day.dayNumber,
-                            total: dayTotal,
-                            subjects: Object.entries(subjectCounts).map(([name, count]) => ({ name, count }))
-                        });
+                        weekMcqCount += dayTotal;
+                        const subjectBtns = Object.entries(subjectCounts).map(([sub, count]) => {
+                            // FIX: Use data attributes instead of onclick
+                            return `<button class="btn-mcq-subject" data-action="open-study" data-scope="subject" data-month-id="${monthId}" data-week-id="${weekId}" data-day-num="${day.dayNumber}" data-subject="${escapeHtml(sub)}">
+                                ${escapeHtml(sub)} (${count})
+                            </button>`;
+                        }).join('');
+
+                        daysHtml += `
+                            <div class="ml-4 mb-2 border-l-2 border-gray-200 pl-3">
+                                <div class="text-xs font-bold text-gray-400 mb-1">Day ${day.dayNumber}</div>
+                                <div class="flex flex-wrap">${subjectBtns}</div>
+                            </div>
+                        `;
                     }
                 });
 
-                if (weekCount > 0) {
-                    monthCount += weekCount;
-                    weeks.push({ weekId: weekDoc.id, label: weekDoc.id.replace('week', 'Week '), count: weekCount, days });
+                if (weekMcqCount > 0) {
+                    monthMcqCount += weekMcqCount;
+                    weeksHtml += `
+                        <div class="mb-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-sm font-semibold text-indigo-600 uppercase tracking-wide">${weekId.replace('week', 'Week ')}</span>
+                                <button class="btn-mcq-week" data-action="open-study" data-scope="week" data-month-id="${monthId}" data-week-id="${weekId}">
+                                    Week Total (${weekMcqCount})
+                                </button>
+                            </div>
+                            ${daysHtml}
+                        </div>
+                    `;
                 }
             }
-            return { monthId, monthName, count: monthCount, weeks };
-        }));
 
-        const withMcqs = months.filter(m => m.count > 0);
-        window.__ccMcqCache = { uid, months: withMcqs };
-        renderMcqRepository(masterMcqMenuContent, withMcqs);
+            if (monthMcqCount > 0) {
+                totalLifetimeMcqs += monthMcqCount;
+                monthsHtml += `
+                    <div class="mcq-menu-section">
+                        <div class="mcq-menu-header">
+                            <span>${monthName}</span>
+                            <button class="btn-mcq-month" style="width:auto; margin:0; padding:4px 10px; font-size:0.8rem;" data-action="open-study" data-scope="month" data-month-id="${monthId}">
+                                Study Month (${monthMcqCount})
+                            </button>
+                        </div>
+                        <div class="mcq-menu-body">
+                            ${weeksHtml}
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        if (totalLifetimeMcqs > 0) {
+            html += `
+                <button class="btn-mcq-all" data-action="open-study" data-scope="all">
+                    <i class="fas fa-globe-asia mr-2"></i> Study All Lifetime MCQs (${totalLifetimeMcqs})
+                </button>
+            `;
+        } else {
+            html += `<p class="text-center text-gray-500">No MCQs found in your study plan.</p>`;
+        }
+
+        html += monthsHtml;
+        masterMcqMenuContent.innerHTML = html;
 
     } catch (e) {
         console.error(e);
-        if (!cached) {
-            masterMcqMenuContent.innerHTML = '<div class="c2-empty"><i class="fas fa-triangle-exclamation"></i><b>Could not load the MCQ repository</b>Please check your connection and press refresh.</div>';
-        }
-    } finally {
-        if (refreshBtn) refreshBtn.classList.remove('spin');
+        masterMcqMenuContent.innerHTML = '<p class="text-red-500 text-center">Error loading menu.</p>';
     }
 }
-document.getElementById('mcq-repo-refresh-btn')?.addEventListener('click', displayMcqMenu);
 
 // --- NEW: Event Delegation for MCQ Repository ---
 if (masterMcqMenuContent) {
@@ -11122,7 +11698,7 @@ async function loadReviewWrongAnswers() {
     if (!currentUser || !userId) return;
 
     const container = document.getElementById('review-wrong-ans-content');
-    container.innerHTML = skeletonHtml(4);
+    container.innerHTML = '<p class="text-center text-gray-500 italic py-10"><i class="fas fa-spinner fa-spin mr-2"></i>Loading your test history...</p>';
 
     try {
         // 1. Get Results (Use Cache if available, otherwise fetch)
@@ -11141,7 +11717,14 @@ async function loadReviewWrongAnswers() {
         const wrongResults = results.filter(r => r.wrongCount > 0);
 
         if (wrongResults.length === 0) {
-            container.innerHTML = `<div class="c2-empty"><i class="fas fa-circle-check" style="color:var(--c2-good);opacity:.8"></i><b>Great job! No wrong answers recorded.</b>Or you haven't taken any tests yet.</div>`;
+            container.innerHTML = `
+                <div class="text-center py-10">
+                    <div class="bg-emerald-50 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-3">
+                        <i class="fas fa-check text-emerald-500 text-2xl"></i>
+                    </div>
+                    <p class="text-gray-600 font-medium">Great job! No wrong answers recorded.</p>
+                    <p class="text-gray-400 text-sm">Or you haven't taken any tests yet.</p>
+                </div>`;
             return;
         }
 
@@ -11157,15 +11740,17 @@ async function loadReviewWrongAnswers() {
 
         // 4. Build UI Structure (Tabs + Content Area)
         let html = `
-            <div class="rv-chips" id="wrong-ans-subject-nav">
+            <div class="flex gap-2 mb-4 overflow-x-auto pb-2 custom-scrollbar border-b border-gray-100" id="wrong-ans-subject-nav">
                 ${subjects.map((sub, idx) => `
-                    <button type="button" class="c2-chip ${idx === 0 ? 'active' : ''}" data-subject="${escapeHtml(sub)}">
-                        ${escapeHtml(sub)} <span class="n">${grouped[sub].length}</span>
+                    <button class="px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors whitespace-nowrap
+                        ${idx === 0 ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'}"
+                        data-subject="${escapeHtml(sub)}">
+                        ${escapeHtml(sub)} <span class="ml-1 opacity-75 text-[10px] bg-white/50 px-1 rounded">${grouped[sub].length}</span>
                     </button>
                 `).join('')}
             </div>
 
-            <div id="wrong-ans-list-container" class="rv-list">
+            <div id="wrong-ans-list-container" class="space-y-3">
                 </div>
         `;
 
@@ -11181,17 +11766,30 @@ async function loadReviewWrongAnswers() {
             const listHtml = tests.map(res => {
                 const date = res.saveTimestamp?.toDate ? res.saveTimestamp.toDate().toLocaleDateString() : 'N/A';
                 return `
-                <div class="rv-card">
-                    <div style="min-width:0;flex:1 1 220px">
-                        <h4 title="${escapeHtml(res.topicName)}">${escapeHtml(res.topicDetail || res.topicName)}</h4>
-                        <div class="rv-meta">
-                            <span><i class="far fa-calendar-alt"></i> ${date}</span>
-                            <span><i class="fas fa-list-ol"></i> ${res.totalQuestions} Qs</span>
+                <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                    <div class="flex-grow min-w-0">
+                        <h4 class="font-bold text-gray-800 text-sm truncate" title="${escapeHtml(res.topicName)}">
+                            ${escapeHtml(res.topicDetail || res.topicName)}
+                        </h4>
+                        <div class="text-xs text-gray-500 mt-1 flex items-center gap-3">
+                            <span><i class="far fa-calendar-alt mr-1"></i>${date}</span>
+                            <span><i class="fas fa-list-ol mr-1"></i>${res.totalQuestions} Qs</span>
                         </div>
                     </div>
-                    <div class="rv-right">
-                        <div class="rv-wrong"><b>${res.wrongCount} wrong</b><small>Score ${res.percentage}%</small></div>
-                        <button type="button" class="c2-btn sm primary view-wrong-qs-btn" data-result-id="${res.id}"><i class="fas fa-eye"></i> Review</button>
+                    
+                    <div class="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-t-0 border-gray-100 pt-3 sm:pt-0">
+                        <div class="text-right">
+                            <div class="text-red-600 font-bold text-sm whitespace-nowrap">
+                                ${res.wrongCount} Wrong
+                            </div>
+                            <div class="text-[10px] text-gray-400">Score: ${res.percentage}%</div>
+                        </div>
+                        
+                        <button class="action-button text-xs view-wrong-qs-btn" 
+                                data-result-id="${res.id}" 
+                                style="background-color: #4f46e5; padding: 6px 12px;">
+                            View
+                        </button>
                     </div>
                 </div>`;
             }).join('');
@@ -11209,8 +11807,10 @@ async function loadReviewWrongAnswers() {
             if (!btn) return;
 
             // Update Active State
-            navContainer.querySelectorAll('button').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
+            navContainer.querySelectorAll('button').forEach(b => {
+                b.className = `px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors whitespace-nowrap bg-white text-gray-600 border-gray-200 hover:bg-gray-50`;
+            });
+            btn.className = `px-3 py-1.5 text-xs font-semibold rounded-full border transition-colors whitespace-nowrap bg-indigo-100 text-indigo-700 border-indigo-200`;
 
             // Render Content
             renderList(btn.dataset.subject);

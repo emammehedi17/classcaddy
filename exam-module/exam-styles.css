@@ -74,12 +74,6 @@ html:not(.cc-embedded) #new-exam-ui-root:-webkit-full-screen {
     display: none !important;
 }
 
-/* Single scrollbar: while the exam is open the page behind must not scroll */
-html.cc-exam-open,
-html.cc-exam-open body {
-    overflow: hidden !important;
-}
-
 body.dark-mode #new-exam-ui-root,
 html.dark #new-exam-ui-root {
     --ex-paper: #0f172a;
@@ -711,6 +705,8 @@ html.dark #new-exam-ui-root {
 }
 
 .ex-topic-list {
+    max-height: 240px;
+    overflow-y: auto;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
     gap: 6px;
@@ -1186,20 +1182,14 @@ html.dark #new-exam-ui-root {
 
 /* Sticky Question Palette */
 .ex-palette-card {
-    /* Stays pinned while the page scrolls. If a long palette (e.g. 200 Qs) is
-       taller than the screen it scrolls internally with an INVISIBLE scrollbar,
-       so the modal still shows exactly one scrollbar. */
     position: sticky;
     top: 84px;
-    max-height: calc(100vh - 104px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
     background: var(--ex-surface);
     border: 1px solid var(--ex-line);
     border-radius: var(--ex-radius);
     padding: 14px;
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -1369,18 +1359,11 @@ html.dark #new-exam-ui-root {
     color: var(--ex-red);
 }
 
-.ex-palette-card::-webkit-scrollbar,
-.ex-omr-pane::-webkit-scrollbar { display: none; width: 0; height: 0; }
-
 .ex-omr-pane {
-    /* Pinned beside the questions; internal scroll (if needed) has no visible bar */
     position: sticky;
     top: 84px;
     max-height: calc(100vh - 104px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    overflow: auto;
     border: 1px solid var(--ex-line);
     border-radius: var(--ex-radius);
     background: var(--ex-omr-paper);

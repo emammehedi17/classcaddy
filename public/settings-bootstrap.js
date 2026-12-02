@@ -1,17 +1,20 @@
 (function () {
+  const safeGet = (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } };
   let settings = {};
-  try { settings = JSON.parse(localStorage.getItem('class_caddy_settings_v1') || '{}'); } catch (_) {}
+  try { settings = JSON.parse(safeGet('class_caddy_settings_v1') || '{}'); } catch (_) {}
+  const legacyTheme = safeGet('class_caddy_theme');
   let theme = ['light', 'dark', 'sepia', 'forest', 'midnight'].includes(settings.theme)
     ? settings.theme
-    : (['light', 'dark', 'sepia', 'forest', 'midnight'].includes(localStorage.getItem('class_caddy_theme')) ? localStorage.getItem('class_caddy_theme') : 'dark');
+    : (['light', 'dark', 'sepia', 'forest', 'midnight'].includes(legacyTheme) ? legacyTheme : 'dark');
   let font = ['sans-serif', 'amiri', 'hind-siliguri', 'kalpurush'].includes(settings.banglaFont)
     ? settings.banglaFont : 'sans-serif';
-  const savedLanguage = localStorage.getItem('cc_home_lang');
+  const savedLanguage = safeGet('cc_home_lang');
   let language = settings.language === 'en' || settings.language === 'bn'
     ? settings.language
     : savedLanguage === 'bn' || savedLanguage === 'en' ? savedLanguage : 'en';
   const root = document.documentElement;
-  const embedded = window.self !== window.top;
+  const isSameOriginFrame = (() => { try { return Boolean(window.frameElement); } catch (_) { return false; } })();
+  const embedded = isSameOriginFrame || new URLSearchParams(window.location.search).get('cc-embedded') === '1';
   if (embedded) {
     root.classList.add('cc-embedded');
     if (document.head && !document.querySelector('style[data-cc-embed-shell]')) {
