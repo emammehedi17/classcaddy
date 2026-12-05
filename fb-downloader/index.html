@@ -129,6 +129,9 @@
   .bar { height: 10px; background: #e1e7f5; border-radius: 8px; overflow: hidden; margin-top: 6px; }
   .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--violet)); transition: width .4s; }
   .bar.ok > i { background: var(--ok); }
+  .item.downloading .bar > i, #ofill { transition: none; }
+  .note { background: #fff8db; border: 1.5px solid #e6c200; border-radius: 12px; padding: 9px 12px; font-size: 13.5px; text-align: justify; margin-bottom: 12px; }
+  .note b { color: #7a5200; }
 
   .item { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; background: #fff; }
   .item.downloading { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27,77,228,.1); }
@@ -203,6 +206,12 @@
       </div>
 
       <div class="field">
+        <label for="folder">সেভ ফোল্ডারের নাম</label>
+        <input type="text" id="folder" value="FB-Videos" autocomplete="off">
+        <div class="hint">ব্রাউজারের ডাউনলোড ফোল্ডারের ভেতরে এই নামে সাবফোল্ডার তৈরি হয়ে সেখানে সব ফাইল জমা হবে।</div>
+      </div>
+
+      <div class="field">
         <label>ফাইল নামের প্রিভিউ</label>
         <div class="preview" id="preview"><span style="color:#444">নাম দিলে এখানে দেখা যাবে</span></div>
       </div>
@@ -230,6 +239,7 @@
 
   <section class="card">
     <h2><span class="n">৩</span> ডাউনলোড কিউ</h2>
+    <div class="note"><b>প্রতিবার "Save As" ডায়ালগ এলে:</b> ব্রাউজারের <b>Settings → Downloads</b> (brave://settings/downloads) থেকে "প্রতিবার কোথায় সেভ হবে জিজ্ঞাসা করুন" (Ask where to save each file before downloading) অপশনটি বন্ধ করুন এবং "Location" এ আপনার পছন্দের ফোল্ডার ঠিক করে দিন। এরপর সব ফাইল নিজে নিজে সেখানেই সেভ হবে।</div>
     <div class="tools">
       <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
       <button class="sec" id="clear">সম্পন্ন / ব্যর্থ তালিকা মুছুন</button>
@@ -264,16 +274,33 @@
   };
   const BN = "০১২৩৪৫৬৭৮৯";
   const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
-  const mb = (b) => (b / 1048576).toFixed(1);
-  let connected = false;
-  let items = [];
+  const MB = 1048576;
+  let connected = false, items = [], lastSig = "";
+  const snap = new Map();   // id -> সর্বশেষ প্রগ্রেস স্ন্যাপশট (ইন্টারপোলেশনের জন্য)
+  const refs = new Map();   // id -> লাইভ আপডেট হওয়া DOM এলিমেন্ট
 
   const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
 
   window.addEventListener("message", (e) => {
     if (e.source !== window || !e.data || e.data.src !== "FBDL_EXT") return;
     if (e.data.type === "PONG") setConn(true);
-    if (e.data.type === "STATE") { setConn(true); items = e.data.items || []; render(); }
+    if (e.data.type === "STATE") {
+      setConn(true);
+      items = e.data.items || [];
+      const now = performance.now();
+      for (const it of items) {
+        if (it.status === "downloading") {
+          const old = snap.get(it.id);
+          snap.set(it.id, {
+            received: it.received || 0, total: it.total || 0, speed: it.speed || 0,
+            t: now, shown: old ? old.shown : 0
+          });
+        } else snap.delete(it.id);
+      }
+      // কাঠামো বদলালে তবেই পুরো তালিকা নতুন করে আঁকা হয়; প্রগ্রেস আলাদা মসৃণভাবে চলে
+      const sig = items.map((i) => [i.id, i.status, i.name, i.title, i.error, i.chosen, i.pick && i.pick.ext].join("|")).join("~");
+      if (sig !== lastSig) { lastSig = sig; render(); }
+    }
   });
 
   function setConn(v) {
@@ -286,10 +313,9 @@
   function parseLinks() {
     const re = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:facebook\.com|fb\.watch|fb\.com)\/[^\s"'<>]+/gi;
     const found = ($("links").value.match(re) || []).map((s) => s.replace(/[),.;]+$/, ""));
-    return [...new Set(found)]; // ক্রম অক্ষুণ্ণ থাকে
+    return [...new Set(found)];
   }
 
-  // "Math Class 47" -> ["Math Class 47", "Math Class 48", ...]
   function makeNames(base, n, offset = 0) {
     base = base.trim();
     if (!base) return Array(n).fill("");
@@ -317,7 +343,7 @@
       if (nm === null) { d.textContent = "⋮"; }
       else {
         const k = document.createElement("span"); k.className = "k";
-        k.textContent = bn(i === 4 || (names.length > 4 && i === 4) ? names.length : i + 1) + ".";
+        k.textContent = bn(names.length > 4 && i === 4 ? names.length : i + 1) + ".";
         const v = document.createElement("span"); v.textContent = nm;
         d.append(k, v);
       }
@@ -338,7 +364,10 @@
     $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
   });
 
-  try { const last = localStorage.getItem("fbdl_next_name"); if (last) $("name").value = last; } catch (e) {}
+  try {
+    const last = localStorage.getItem("fbdl_next_name"); if (last) $("name").value = last;
+    const f = localStorage.getItem("fbdl_folder"); if (f) $("folder").value = f;
+  } catch (e) {}
 
   $("go").addEventListener("click", () => {
     const urls = parseLinks();
@@ -346,8 +375,9 @@
     const names = makeNames(base, urls.length);
     const entries = urls.map((url, i) => ({ url, name: names[i] }));
     const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
-    send("ENQUEUE", { entries, quality });
-    // পরের ব্যাচের জন্য নাম এগিয়ে রাখা
+    const folder = $("folder").value.trim() || "FB-Videos";
+    send("ENQUEUE", { entries, quality, folder });
+    try { localStorage.setItem("fbdl_folder", folder); } catch (e) {}
     if (base.trim()) {
       const next = makeNames(base, 1, urls.length)[0];
       $("name").value = next;
@@ -369,18 +399,13 @@
 
   function render() {
     const list = $("list");
+    refs.clear();
     const c = (s) => items.filter((i) => i.status === s).length;
-    const total = items.length, done = c("done");
-    const fin = done + c("error") + c("cancelled");
+    const total = items.length;
     $("stats").textContent =
-      "মোট " + bn(total) + " · সম্পন্ন " + bn(done) +
+      "মোট " + bn(total) + " · সম্পন্ন " + bn(c("done")) +
       " · চলমান " + bn(c("downloading")) + " · অপেক্ষমাণ " + bn(c("queued") + c("resolving") + c("ready")) +
       " · ব্যর্থ " + bn(c("error"));
-    const cur = items.find((i) => i.status === "downloading");
-    const pct = total ? Math.min(100, Math.round(((done + (cur ? (cur.progress || 0) / 100 : 0)) / total) * 100)) : 0;
-    $("pct").textContent = bn(pct) + "%";
-    $("ofill").style.width = pct + "%";
-    $("obar").className = "bar" + (total && fin === total && done === total ? " ok" : "");
 
     list.textContent = "";
     if (!total) { list.appendChild(el("div", "empty", "এখনো কোনো ভিডিও যোগ করা হয়নি।")); return; }
@@ -393,27 +418,32 @@
       const top = el("div", "top");
       const shown = it.name || it.title || "ভিডিও";
       top.appendChild(el("div", "name", shown + (it.pick ? "." + it.pick.ext : "")));
-      top.appendChild(el("span", "st " + it.status, STATUS[it.status] + (it.status === "downloading" ? " " + bn(it.progress || 0) + "%" : "")));
+      const st = el("span", "st " + it.status);
+      st.appendChild(document.createTextNode(STATUS[it.status] + (it.status === "downloading" ? " " : "")));
+      let r = null;
+      if (it.status === "downloading") {
+        r = { pct: el("b", "", bn("0.00") + "%") };
+        st.appendChild(r.pct);
+      }
+      top.appendChild(st);
       body.appendChild(top);
       body.appendChild(el("div", "sub", it.url));
 
-      if (it.status === "downloading" || it.status === "done") {
-        const bar = el("div", "bar"); const f = document.createElement("i");
-        f.style.width = (it.progress || 0) + "%"; bar.appendChild(f); body.appendChild(bar);
-      }
       if (it.status === "downloading") {
+        const bar = el("div", "bar"); const f = document.createElement("i");
+        bar.appendChild(f); body.appendChild(bar);
+        r.bar = f;
         const m = el("div", "meta");
-        if (it.speed) m.appendChild(el("span", "", "স্পিড: " + bn(mb(it.speed)) + " MB/s"));
-        if (it.total) m.appendChild(el("span", "", bn(mb(it.received)) + " / " + bn(mb(it.total)) + " MB"));
-        if (it.speed && it.total) {
-          const sec = Math.max(0, Math.round((it.total - it.received) / it.speed));
-          m.appendChild(el("span", "", "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে"));
-        }
+        r.spd = el("span", "", ""); r.mb = el("span", "", ""); r.eta = el("span", "", "");
+        m.append(r.spd, r.mb, r.eta);
         if (it.chosen) m.appendChild(el("span", "", "কোয়ালিটি: " + it.chosen));
         body.appendChild(m);
-      } else if (it.status === "done" && it.total) {
+        refs.set(it.id, r);
+      } else if (it.status === "done") {
+        const bar = el("div", "bar ok"); const f = document.createElement("i");
+        f.style.width = "100%"; bar.appendChild(f); body.appendChild(bar);
         const m = el("div", "meta");
-        m.appendChild(el("span", "", "আকার: " + bn(mb(it.total)) + " MB"));
+        if (it.total) m.appendChild(el("span", "", "আকার: " + bn((it.total / MB).toFixed(2)) + " MB"));
         if (it.chosen) m.appendChild(el("span", "", "কোয়ালিটি: " + it.chosen));
         body.appendChild(m);
       }
@@ -433,7 +463,44 @@
     });
   }
 
-  // এক্সটেনশনের উপস্থিতি যাচাই
+  // প্রতি ফ্রেমে চলা মসৃণ প্রগ্রেস: সর্বশেষ বাইট + স্পিড দিয়ে মাঝের মান অনুমান করে দেখানো হয়
+  function tick() {
+    const now = performance.now();
+    const total = items.length;
+    let done = items.filter((i) => i.status === "done").length;
+    let curFrac = 0;
+    for (const it of items) {
+      if (it.status !== "downloading") continue;
+      const s = snap.get(it.id), r = refs.get(it.id);
+      if (!s || !r) continue;
+      let rec = s.received + s.speed * ((now - s.t) / 1000);
+      if (s.total) rec = Math.min(rec, s.total * 0.9995);
+      rec = Math.max(rec, s.shown || 0, s.received);   // কখনো পিছিয়ে যাবে না
+      s.shown = rec;
+      const frac = s.total ? rec / s.total : 0;
+      curFrac = frac;
+      r.bar.style.width = (frac * 100).toFixed(3) + "%";
+      r.pct.textContent = bn((frac * 100).toFixed(2)) + "%";
+      r.spd.textContent = "স্পিড: " + bn((s.speed / MB).toFixed(2)) + " MB/s";
+      r.mb.textContent = bn((rec / MB).toFixed(2)) + (s.total ? " / " + bn((s.total / MB).toFixed(2)) : "") + " MB";
+      if (s.speed > 0 && s.total) {
+        const sec = Math.max(0, Math.round((s.total - rec) / s.speed));
+        r.eta.textContent = "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে";
+      }
+    }
+    if (total) {
+      const p = Math.min(100, ((done + curFrac) / total) * 100);
+      $("pct").textContent = bn(p.toFixed(1)) + "%";
+      $("ofill").style.width = p.toFixed(3) + "%";
+      $("obar").className = "bar" + (done === total ? " ok" : "");
+    } else {
+      $("pct").textContent = bn("0") + "%";
+      $("ofill").style.width = "0%";
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
   let tries = 0;
   const ping = () => { send("PING"); send("GET_STATE"); };
   ping();
