@@ -3,120 +3,268 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FB Video Downloader - Emam Mehedi</title>
+<title>FB Video Downloader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #f3f5fb; --card: #ffffff; --text: #000000; --muted: #333333;
-    --primary: #1b4de4; --ok: #0a7a3b; --err: #c0182b; --warn: #a15c00; --line: #d5dbe8;
+    --bg: #eef1f9;
+    --card: #ffffff;
+    --text: #000000;
+    --muted: #2b2f3a;
+    --primary: #1b4de4;
+    --primary-d: #1238b0;
+    --violet: #6a2fb5;
+    --ok: #0a7a3b;
+    --err: #c0182b;
+    --warn: #a15c00;
+    --line: #d3daea;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: 'Hind Siliguri', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
-  .wrap { max-width: 920px; margin: 0 auto; padding: 20px 14px 40px; }
-  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-  h1 { margin: 0; font-size: 26px; color: var(--primary); }
-  .by { margin-top: 4px; }
-  .by mark { background: #ffe600; padding: 0 6px; border-radius: 4px; color: #000; }
-  .by a { color: var(--primary); font-weight: 600; }
-  .badge { padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; border: 1.5px solid; }
-  .badge.off { color: var(--err); border-color: var(--err); background: #fdecef; }
-  .badge.on { color: var(--ok); border-color: var(--ok); background: #e6f6ec; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
-  .card h2 { margin: 0 0 10px; font-size: 18px; color: var(--primary); }
-  textarea { width: 100%; min-height: 150px; padding: 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14px/1.5 monospace; color: #000; resize: vertical; }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; align-items: flex-end; }
-  label { display: block; font-weight: 600; margin-bottom: 4px; }
-  select { padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; color: #000; background: #fff; min-width: 190px; }
-  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 0; cursor: pointer; color: #fff; background: var(--primary); }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: 'Hind Siliguri', system-ui, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    background: linear-gradient(120deg, #1238b0 0%, #1b4de4 45%, #6a2fb5 100%);
+    color: #fff; padding: 28px 16px 74px; position: relative; overflow: hidden;
+  }
+  .hero::before, .hero::after {
+    content: ""; position: absolute; border-radius: 50%; background: rgba(255,255,255,.07);
+  }
+  .hero::before { width: 320px; height: 320px; right: -80px; top: -120px; }
+  .hero::after { width: 220px; height: 220px; left: -60px; bottom: -110px; }
+  .hero-in { max-width: 980px; margin: 0 auto; position: relative; z-index: 1;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
+  .logo { display: flex; align-items: center; gap: 14px; }
+  .logo .ic {
+    width: 54px; height: 54px; border-radius: 16px; background: rgba(255,255,255,.18);
+    display: grid; place-items: center; border: 1.5px solid rgba(255,255,255,.4);
+  }
+  .logo .ic svg { width: 28px; height: 28px; fill: #fff; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: .2px; }
+  .credit { margin-top: 2px; font-size: 15px; font-weight: 500; }
+  .credit a {
+    color: #000; background: #ffe600; padding: 1px 9px; border-radius: 6px;
+    text-decoration: none; font-weight: 700; margin-left: 2px;
+  }
+  .credit a:hover { background: #fff27a; }
+  .badge {
+    padding: 7px 14px; border-radius: 999px; font-weight: 600; font-size: 14px;
+    display: inline-flex; align-items: center; gap: 8px; background: #fff;
+  }
+  .badge i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .badge.off { color: var(--err); } .badge.off i { background: var(--err); }
+  .badge.on { color: var(--ok); } .badge.on i { background: var(--ok); box-shadow: 0 0 0 4px rgba(10,122,59,.2); }
+
+  .wrap { max-width: 980px; margin: -48px auto 0; padding: 0 14px 40px; position: relative; z-index: 2; }
+
+  /* ---------- Feature chips ---------- */
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .chip {
+    background: #fff; border-radius: 14px; padding: 10px 14px; border: 1px solid var(--line);
+    display: flex; gap: 10px; align-items: center; box-shadow: 0 4px 14px rgba(20,40,120,.08);
+  }
+  .chip b { font-size: 22px; line-height: 1; }
+  .chip span { font-size: 14px; font-weight: 600; text-align: justify; }
+
+  /* ---------- Cards ---------- */
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 18px; margin-top: 14px; box-shadow: 0 4px 16px rgba(20,40,120,.07);
+  }
+  .card h2 {
+    margin: 0 0 12px; font-size: 19px; color: var(--primary-d);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .card h2 .n {
+    width: 28px; height: 28px; border-radius: 9px; background: var(--primary); color: #fff;
+    display: grid; place-items: center; font-size: 15px; flex: none;
+  }
+  .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; align-items: start; }
+  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+
+  label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 15px; }
+  textarea, input[type=text], select {
+    width: 100%; padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 11px;
+    font: inherit; color: #000; background: #fff; transition: border-color .15s, box-shadow .15s;
+  }
+  textarea { min-height: 220px; font: 13.5px/1.55 ui-monospace, Consolas, monospace; resize: vertical; }
+  textarea:focus, input:focus, select:focus {
+    outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px rgba(27,77,228,.14);
+  }
+  .field { margin-bottom: 12px; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 4px; text-align: justify; }
+  .count { font-size: 14px; font-weight: 600; margin-top: 6px; color: var(--primary-d); }
+
+  .preview {
+    background: #f4f7ff; border: 1.5px dashed #9db3f0; border-radius: 11px;
+    padding: 8px 12px; font-size: 14px; min-height: 40px;
+  }
+  .preview div { display: flex; gap: 8px; }
+  .preview span.k { color: var(--primary-d); font-weight: 700; min-width: 26px; }
+
+  button {
+    font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 11px; border: 0;
+    cursor: pointer; color: #fff; background: var(--primary); transition: transform .08s, background .15s;
+  }
+  button:hover:not(:disabled) { background: var(--primary-d); }
+  button:active:not(:disabled) { transform: scale(.98); }
+  button.big { width: 100%; padding: 13px; font-size: 17px; background: linear-gradient(120deg, var(--primary), var(--violet)); }
   button.sec { background: #fff; color: #000; border: 1.5px solid var(--line); }
+  button.sec:hover:not(:disabled) { background: #f1f4fc; }
   button.danger { background: var(--err); }
-  button:disabled { opacity: .5; cursor: not-allowed; }
-  .count { color: var(--muted); font-size: 14px; margin-top: 6px; }
-  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-  .stats { font-weight: 600; margin-bottom: 8px; }
-  .item { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; }
-  .item .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
-  .item .name { font-weight: 600; word-break: break-word; text-align: justify; }
-  .item .url { font-size: 12.5px; color: var(--muted); word-break: break-all; }
-  .st { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1.5px solid; white-space: nowrap; }
+  button.danger:hover:not(:disabled) { background: #9a1222; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* ---------- Queue ---------- */
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .overall { margin-bottom: 12px; }
+  .overall .row { display: flex; justify-content: space-between; font-weight: 600; font-size: 15px; flex-wrap: wrap; gap: 6px; }
+  .bar { height: 10px; background: #e1e7f5; border-radius: 8px; overflow: hidden; margin-top: 6px; }
+  .bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--primary), var(--violet)); transition: width .4s; }
+  .bar.ok > i { background: var(--ok); }
+
+  .item { display: flex; gap: 12px; border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-top: 10px; background: #fff; }
+  .item.downloading { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(27,77,228,.1); }
+  .item .no {
+    width: 36px; height: 36px; border-radius: 11px; background: #e8eeff; color: var(--primary-d);
+    font-weight: 700; display: grid; place-items: center; flex: none;
+  }
+  .item .body { flex: 1; min-width: 0; }
+  .item .top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+  .item .name { font-weight: 700; word-break: break-word; font-size: 16px; }
+  .item .sub { font-size: 12.5px; color: var(--muted); word-break: break-all; }
+  .st { font-size: 13px; font-weight: 700; padding: 2px 11px; border-radius: 999px; border: 1.5px solid; white-space: nowrap; }
   .st.queued { color: #444; border-color: #444; }
   .st.resolving { color: var(--warn); border-color: var(--warn); }
+  .st.ready { color: var(--violet); border-color: var(--violet); }
   .st.downloading { color: var(--primary); border-color: var(--primary); }
   .st.done { color: var(--ok); border-color: var(--ok); }
   .st.error { color: var(--err); border-color: var(--err); }
   .st.cancelled { color: #6a2fb5; border-color: #6a2fb5; }
-  .bar { height: 8px; background: #e3e8f3; border-radius: 6px; margin-top: 8px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; background: var(--primary); width: 0; transition: width .4s; }
-  .errmsg { color: var(--err); font-size: 13.5px; margin-top: 6px; text-align: justify; }
+  .meta { font-size: 13.5px; font-weight: 600; margin-top: 6px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .errmsg { color: var(--err); font-size: 13.5px; margin-top: 6px; text-align: justify; font-weight: 500; }
   .acts { display: flex; gap: 6px; margin-top: 8px; }
-  .acts button { padding: 4px 12px; font-size: 13px; }
-  ol { margin: 6px 0 0; padding-left: 20px; text-align: justify; }
-  .empty { color: var(--muted); text-align: center; padding: 14px; }
+  .acts button { padding: 4px 13px; font-size: 13px; }
+  .empty { color: var(--muted); text-align: center; padding: 26px 10px; font-weight: 500; }
+
+  ol.steps { margin: 4px 0 0; padding-left: 22px; text-align: justify; }
+  ol.steps li { margin-bottom: 4px; }
+
+  footer { text-align: center; margin-top: 22px; font-size: 14px; font-weight: 600; }
+  footer a { color: #000; background: #ffe600; padding: 1px 9px; border-radius: 6px; text-decoration: none; font-weight: 700; }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <h1>FB Video Downloader</h1>
-      <div class="by"><mark>নোট প্রস্তুতকরণে: ইমাম মেহেদি</mark> · <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">facebook.com/emammehedi17</a></div>
-    </div>
-    <div id="ext" class="badge off">এক্সটেনশন সংযুক্ত নয়</div>
-  </header>
 
-  <section class="card">
-    <h2>ভিডিও লিঙ্ক দিন (প্রতি লাইনে একটি)</h2>
-    <textarea id="links" placeholder="https://www.facebook.com/watch/?v=...&#10;https://www.facebook.com/reel/...&#10;https://www.facebook.com/groups/.../posts/...&#10;https://fb.watch/..."></textarea>
-    <div class="count" id="count">০টি বৈধ ফেসবুক লিঙ্ক</div>
-    <div class="row">
+<div class="hero">
+  <div class="hero-in">
+    <div class="logo">
+      <div class="ic">
+        <svg viewBox="0 0 24 24"><path d="M12 3a1 1 0 0 1 1 1v9.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.4L11 13.6V4a1 1 0 0 1 1-1zM5 19a1 1 0 1 1 0-2h14a1 1 0 1 1 0 2H5z"/></svg>
+      </div>
       <div>
+        <h1>FB Video Downloader</h1>
+        <div class="credit">Extension Created by <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">Emam Mehedi</a></div>
+      </div>
+    </div>
+    <div id="ext" class="badge off"><i></i><span id="extTxt">এক্সটেনশন সংযুক্ত নয়</span></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="chips">
+    <div class="chip"><b>🔢</b><span>দেওয়া ক্রম অনুযায়ী এক এক করে ডাউনলোড</span></div>
+    <div class="chip"><b>🏷️</b><span>সিরিয়াল নাম নিজে নিজে বসবে (Math Class 47, 48, 49…)</span></div>
+    <div class="chip"><b>⚡</b><span>পুরো ইন্টারনেট স্পিডে ডাউনলোড, গ্যাপ ছাড়া</span></div>
+  </div>
+
+  <div class="grid">
+    <section class="card" style="margin-top:0">
+      <h2><span class="n">১</span> ভিডিও লিঙ্ক দিন</h2>
+      <textarea id="links" placeholder="প্রতি লাইনে একটি করে লিঙ্ক দিন, যে ক্রমে দেবেন সেই ক্রমেই নামবে&#10;&#10;https://www.facebook.com/groups/.../posts/...&#10;https://www.facebook.com/reel/...&#10;https://www.facebook.com/watch/?v=...&#10;https://fb.watch/..."></textarea>
+      <div class="count" id="count">০টি বৈধ ফেসবুক লিঙ্ক</div>
+    </section>
+
+    <section class="card" style="margin-top:0">
+      <h2><span class="n">২</span> নাম ও কোয়ালিটি</h2>
+
+      <div class="field">
+        <label for="name">প্রথম ভিডিওর নাম (সিরিয়ালসহ)</label>
+        <input type="text" id="name" placeholder="যেমন: Math Class 47" autocomplete="off">
+        <div class="hint">নামের শেষের সংখ্যা ধরে পরের ভিডিওগুলো নিজে নিজে ৪৮, ৪৯… হবে। ফাঁকা রাখলে ফেসবুকের শিরোনাম নাম হবে।</div>
+      </div>
+
+      <div class="field">
+        <label>ফাইল নামের প্রিভিউ</label>
+        <div class="preview" id="preview"><span style="color:#444">নাম দিলে এখানে দেখা যাবে</span></div>
+      </div>
+
+      <div class="field">
         <label for="fmt">ফরম্যাট</label>
         <select id="fmt">
           <option value="video">ভিডিও (MP4)</option>
           <option value="audio">শুধু অডিও (M4A)</option>
         </select>
       </div>
-      <div id="qwrap">
+
+      <div class="field" id="qwrap">
         <label for="q">রেজোলিউশন / কোয়ালিটি</label>
         <select id="q">
           <option value="best">সর্বোচ্চ (HD থাকলে HD, নইলে SD)</option>
-          <option value="hd">HD (720p/1080p-এর কাছাকাছি)</option>
+          <option value="hd">HD</option>
           <option value="sd">SD (ছোট ফাইল)</option>
         </select>
       </div>
-      <button id="go" disabled>ডাউনলোড শুরু করুন</button>
-    </div>
-  </section>
+
+      <button class="big" id="go" disabled>⬇ ডাউনলোড শুরু করুন</button>
+    </section>
+  </div>
 
   <section class="card">
-    <h2>ডাউনলোড কিউ</h2>
+    <h2><span class="n">৩</span> ডাউনলোড কিউ</h2>
     <div class="tools">
       <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
-      <button class="sec" id="clear">সম্পন্ন/ব্যর্থ তালিকা মুছুন</button>
+      <button class="sec" id="clear">সম্পন্ন / ব্যর্থ তালিকা মুছুন</button>
       <button class="danger" id="cancelAll">সব বাতিল</button>
     </div>
-    <div class="stats" id="stats"></div>
+    <div class="overall">
+      <div class="row"><span id="stats">মোট ০ · সম্পন্ন ০</span><span id="pct">০%</span></div>
+      <div class="bar" id="obar"><i id="ofill"></i></div>
+    </div>
     <div id="list"><div class="empty">এখনো কোনো ভিডিও যোগ করা হয়নি।</div></div>
   </section>
 
   <section class="card">
     <h2>ব্যবহারবিধি</h2>
-    <ol>
-      <li>Chrome / Edge / Brave-এ এক্সটেনশনটি লোড করুন এবং একই ব্রাউজারে ফেসবুকে লগইন করা রাখুন।</li>
-      <li>এই পেজে লিঙ্ক পেস্ট করে ফরম্যাট ও কোয়ালিটি বেছে নিন, তারপর শুরু করুন।</li>
-      <li>ব্রাউজার খোলা থাকলে এক্সটেনশন ব্যাকগ্রাউন্ডে কাজ করবে; ফাইল Downloads/FB-Videos ফোল্ডারে জমা হবে।</li>
+    <ol class="steps">
+      <li>Chrome / Edge / Brave-এ এক্সটেনশন লোড করুন এবং একই ব্রাউজারে ফেসবুকে লগইন রাখুন।</li>
+      <li>লিঙ্কগুলো যে ক্রমে ডাউনলোড চান সেই ক্রমে পেস্ট করুন এবং প্রথম ভিডিওর নাম লিখুন।</li>
+      <li>শুরু করলে ব্রাউজার খোলা থাকা অবস্থায় ব্যাকগ্রাউন্ডে এক এক করে নামবে; ফাইল যাবে Downloads/FB-Videos ফোল্ডারে।</li>
       <li>প্রাইভেট গ্রুপের ভিডিওর জন্য আপনার অ্যাকাউন্টকে সেই গ্রুপের সদস্য হতে হবে।</li>
     </ol>
   </section>
+
+  <footer>Extension Created by <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">Emam Mehedi</a></footer>
 </div>
 
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const STATUS = { queued: "অপেক্ষমাণ", resolving: "লিঙ্ক বিশ্লেষণ", downloading: "ডাউনলোড হচ্ছে", done: "সম্পন্ন", error: "ব্যর্থ", cancelled: "বাতিল" };
+  const STATUS = {
+    queued: "অপেক্ষমাণ", resolving: "লিঙ্ক বিশ্লেষণ", ready: "প্রস্তুত, সিরিয়ালে অপেক্ষা",
+    downloading: "ডাউনলোড হচ্ছে", done: "সম্পন্ন", error: "ব্যর্থ", cancelled: "বাতিল"
+  };
   const BN = "০১২৩৪৫৬৭৮৯";
   const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
+  const mb = (b) => (b / 1048576).toFixed(1);
   let connected = false;
   let items = [];
 
@@ -130,33 +278,81 @@
 
   function setConn(v) {
     connected = v;
-    const b = $("ext");
-    b.className = "badge " + (v ? "on" : "off");
-    b.textContent = v ? "এক্সটেনশন সংযুক্ত" : "এক্সটেনশন সংযুক্ত নয়";
+    $("ext").className = "badge " + (v ? "on" : "off");
+    $("extTxt").textContent = v ? "এক্সটেনশন সংযুক্ত" : "এক্সটেনশন সংযুক্ত নয়";
     updateGo();
   }
 
   function parseLinks() {
     const re = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:facebook\.com|fb\.watch|fb\.com)\/[^\s"'<>]+/gi;
     const found = ($("links").value.match(re) || []).map((s) => s.replace(/[),.;]+$/, ""));
-    return [...new Set(found)];
+    return [...new Set(found)]; // ক্রম অক্ষুণ্ণ থাকে
+  }
+
+  // "Math Class 47" -> ["Math Class 47", "Math Class 48", ...]
+  function makeNames(base, n, offset = 0) {
+    base = base.trim();
+    if (!base) return Array(n).fill("");
+    const m = base.match(/^([\s\S]*?)(\d+)\s*$/);
+    if (m) {
+      const w = m[2].length, s = parseInt(m[2], 10);
+      return Array.from({ length: n }, (_, i) => m[1] + String(s + offset + i).padStart(w, "0"));
+    }
+    return Array.from({ length: n }, (_, i) => base + " " + (offset + i + 1));
+  }
+
+  function updatePreview() {
+    const n = parseLinks().length;
+    const base = $("name").value;
+    const box = $("preview");
+    box.textContent = "";
+    if (!base.trim()) {
+      const s = document.createElement("span"); s.style.color = "#444";
+      s.textContent = "নাম দিলে এখানে দেখা যাবে"; box.appendChild(s); return;
+    }
+    const names = makeNames(base, Math.max(n, 1));
+    const show = names.length <= 4 ? names : [...names.slice(0, 3), null, names[names.length - 1]];
+    show.forEach((nm, i) => {
+      const d = document.createElement("div");
+      if (nm === null) { d.textContent = "⋮"; }
+      else {
+        const k = document.createElement("span"); k.className = "k";
+        k.textContent = bn(i === 4 || (names.length > 4 && i === 4) ? names.length : i + 1) + ".";
+        const v = document.createElement("span"); v.textContent = nm;
+        d.append(k, v);
+      }
+      box.appendChild(d);
+    });
   }
 
   function updateGo() {
     const n = parseLinks().length;
     $("count").textContent = bn(n) + "টি বৈধ ফেসবুক লিঙ্ক";
     $("go").disabled = !(connected && n > 0);
+    updatePreview();
   }
 
   $("links").addEventListener("input", updateGo);
+  $("name").addEventListener("input", updateGo);
   $("fmt").addEventListener("change", () => {
     $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
   });
 
+  try { const last = localStorage.getItem("fbdl_next_name"); if (last) $("name").value = last; } catch (e) {}
+
   $("go").addEventListener("click", () => {
     const urls = parseLinks();
+    const base = $("name").value;
+    const names = makeNames(base, urls.length);
+    const entries = urls.map((url, i) => ({ url, name: names[i] }));
     const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
-    send("ENQUEUE", { urls, quality });
+    send("ENQUEUE", { entries, quality });
+    // পরের ব্যাচের জন্য নাম এগিয়ে রাখা
+    if (base.trim()) {
+      const next = makeNames(base, 1, urls.length)[0];
+      $("name").value = next;
+      try { localStorage.setItem("fbdl_next_name", next); } catch (e) {}
+    }
     $("links").value = "";
     updateGo();
   });
@@ -164,50 +360,77 @@
   $("clear").addEventListener("click", () => send("CLEAR_FINISHED"));
   $("retryFailed").addEventListener("click", () => send("RETRY_FAILED"));
 
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
   function render() {
     const list = $("list");
     const c = (s) => items.filter((i) => i.status === s).length;
+    const total = items.length, done = c("done");
+    const fin = done + c("error") + c("cancelled");
     $("stats").textContent =
-      "মোট " + bn(items.length) + " · সম্পন্ন " + bn(c("done")) +
-      " · চলমান " + bn(c("downloading") + c("resolving")) +
-      " · অপেক্ষমাণ " + bn(c("queued")) + " · ব্যর্থ " + bn(c("error"));
+      "মোট " + bn(total) + " · সম্পন্ন " + bn(done) +
+      " · চলমান " + bn(c("downloading")) + " · অপেক্ষমাণ " + bn(c("queued") + c("resolving") + c("ready")) +
+      " · ব্যর্থ " + bn(c("error"));
+    const cur = items.find((i) => i.status === "downloading");
+    const pct = total ? Math.min(100, Math.round(((done + (cur ? (cur.progress || 0) / 100 : 0)) / total) * 100)) : 0;
+    $("pct").textContent = bn(pct) + "%";
+    $("ofill").style.width = pct + "%";
+    $("obar").className = "bar" + (total && fin === total && done === total ? " ok" : "");
+
     list.textContent = "";
-    if (!items.length) {
-      const d = document.createElement("div");
-      d.className = "empty";
-      d.textContent = "এখনো কোনো ভিডিও যোগ করা হয়নি।";
-      list.appendChild(d);
-      return;
-    }
-    for (const it of items) {
-      const box = document.createElement("div"); box.className = "item";
-      const top = document.createElement("div"); top.className = "top";
-      const name = document.createElement("div"); name.className = "name";
-      name.textContent = (it.title || "ভিডিও") + (it.chosen ? " [" + it.chosen + "]" : "");
-      const st = document.createElement("span");
-      st.className = "st " + it.status;
-      st.textContent = STATUS[it.status] + (it.status === "downloading" ? " " + bn(it.progress || 0) + "%" : "");
-      top.append(name, st);
-      const url = document.createElement("div"); url.className = "url"; url.textContent = it.url;
-      box.append(top, url);
+    if (!total) { list.appendChild(el("div", "empty", "এখনো কোনো ভিডিও যোগ করা হয়নি।")); return; }
+
+    items.forEach((it, idx) => {
+      const box = el("div", "item " + it.status);
+      box.appendChild(el("div", "no", bn(idx + 1)));
+      const body = el("div", "body");
+
+      const top = el("div", "top");
+      const shown = it.name || it.title || "ভিডিও";
+      top.appendChild(el("div", "name", shown + (it.pick ? "." + it.pick.ext : "")));
+      top.appendChild(el("span", "st " + it.status, STATUS[it.status] + (it.status === "downloading" ? " " + bn(it.progress || 0) + "%" : "")));
+      body.appendChild(top);
+      body.appendChild(el("div", "sub", it.url));
+
       if (it.status === "downloading" || it.status === "done") {
-        const bar = document.createElement("div"); bar.className = "bar";
-        const i = document.createElement("i"); i.style.width = (it.progress || 0) + "%";
-        bar.appendChild(i); box.appendChild(bar);
+        const bar = el("div", "bar"); const f = document.createElement("i");
+        f.style.width = (it.progress || 0) + "%"; bar.appendChild(f); body.appendChild(bar);
       }
-      if (it.error) { const e = document.createElement("div"); e.className = "errmsg"; e.textContent = it.error; box.appendChild(e); }
-      const acts = document.createElement("div"); acts.className = "acts";
-      if (["queued", "resolving", "downloading"].includes(it.status)) {
-        const b = document.createElement("button"); b.className = "sec"; b.textContent = "বাতিল";
-        b.onclick = () => send("CANCEL", { id: it.id }); acts.appendChild(b);
+      if (it.status === "downloading") {
+        const m = el("div", "meta");
+        if (it.speed) m.appendChild(el("span", "", "স্পিড: " + bn(mb(it.speed)) + " MB/s"));
+        if (it.total) m.appendChild(el("span", "", bn(mb(it.received)) + " / " + bn(mb(it.total)) + " MB"));
+        if (it.speed && it.total) {
+          const sec = Math.max(0, Math.round((it.total - it.received) / it.speed));
+          m.appendChild(el("span", "", "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে"));
+        }
+        if (it.chosen) m.appendChild(el("span", "", "কোয়ালিটি: " + it.chosen));
+        body.appendChild(m);
+      } else if (it.status === "done" && it.total) {
+        const m = el("div", "meta");
+        m.appendChild(el("span", "", "আকার: " + bn(mb(it.total)) + " MB"));
+        if (it.chosen) m.appendChild(el("span", "", "কোয়ালিটি: " + it.chosen));
+        body.appendChild(m);
+      }
+      if (it.error) body.appendChild(el("div", "errmsg", it.error));
+
+      const acts = el("div", "acts");
+      if (["queued", "resolving", "ready", "downloading"].includes(it.status)) {
+        const b = el("button", "sec", "বাতিল"); b.onclick = () => send("CANCEL", { id: it.id }); acts.appendChild(b);
       }
       if (["error", "cancelled"].includes(it.status)) {
-        const b = document.createElement("button"); b.className = "sec"; b.textContent = "আবার চেষ্টা";
-        b.onclick = () => send("RETRY", { id: it.id }); acts.appendChild(b);
+        const b = el("button", "sec", "আবার চেষ্টা"); b.onclick = () => send("RETRY", { id: it.id }); acts.appendChild(b);
       }
-      if (acts.children.length) box.appendChild(acts);
+      if (acts.children.length) body.appendChild(acts);
+
+      box.appendChild(body);
       list.appendChild(box);
-    }
+    });
   }
 
   // এক্সটেনশনের উপস্থিতি যাচাই
