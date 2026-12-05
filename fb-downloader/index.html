@@ -291,9 +291,14 @@
       for (const it of items) {
         if (it.status === "downloading") {
           const old = snap.get(it.id);
+          const rcv = it.received || 0;
+          const changed = !old || rcv !== old.received;   // শুধু আসল বাইট বদলালেই ভিত্তি-সময় নতুন হবে
           snap.set(it.id, {
-            received: it.received || 0, total: it.total || 0, speed: it.speed || 0,
-            t: now, shown: old ? old.shown : 0
+            received: rcv, total: it.total || 0, speed: it.speed || 0,
+            t: changed ? now : old.t,
+            shown: old ? old.shown : rcv,
+            disp: old ? old.disp : (it.speed || 0),
+            last: old ? old.last : now
           });
         } else snap.delete(it.id);
       }
@@ -473,18 +478,23 @@
       if (it.status !== "downloading") continue;
       const s = snap.get(it.id), r = refs.get(it.id);
       if (!s || !r) continue;
-      let rec = s.received + s.speed * ((now - s.t) / 1000);
-      if (s.total) rec = Math.min(rec, s.total * 0.9995);
-      rec = Math.max(rec, s.shown || 0, s.received);   // কখনো পিছিয়ে যাবে না
-      s.shown = rec;
+      const dtf = Math.min(0.1, Math.max(0, (now - (s.last || now)) / 1000));
+      s.last = now;
+      // সর্বশেষ আসল বাইট থেকে স্পিড ধরে এগিয়ে থাকা লক্ষ্য (থেমে থাকলেও ৩ সেকেন্ড পর্যন্ত এগোবে)
+      const since = Math.min(3, (now - s.t) / 1000);
+      let target = s.received + s.speed * since;
+      if (s.total) target = Math.min(target, s.total * 0.9995);
+      if (target > s.shown) s.shown += (target - s.shown) * (1 - Math.exp(-dtf / 0.35)); // মসৃণ অনুসরণ
+      s.disp += (s.speed - s.disp) * (1 - Math.exp(-dtf / 0.5));
+      const rec = s.shown;
       const frac = s.total ? rec / s.total : 0;
       curFrac = frac;
       r.bar.style.width = (frac * 100).toFixed(3) + "%";
       r.pct.textContent = bn((frac * 100).toFixed(2)) + "%";
-      r.spd.textContent = "স্পিড: " + bn((s.speed / MB).toFixed(2)) + " MB/s";
+      r.spd.textContent = "স্পিড: " + bn((s.disp / MB).toFixed(2)) + " MB/s";
       r.mb.textContent = bn((rec / MB).toFixed(2)) + (s.total ? " / " + bn((s.total / MB).toFixed(2)) : "") + " MB";
-      if (s.speed > 0 && s.total) {
-        const sec = Math.max(0, Math.round((s.total - rec) / s.speed));
+      if (s.disp > 0 && s.total) {
+        const sec = Math.max(0, Math.round((s.total - rec) / s.disp));
         r.eta.textContent = "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে";
       }
     }
