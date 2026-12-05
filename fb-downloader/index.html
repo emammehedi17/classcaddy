@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FB Video Downloader - Emam Mehedi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f3f5fb; --card: #ffffff; --text: #000000; --muted: #333333;
+    --primary: #1b4de4; --ok: #0a7a3b; --err: #c0182b; --warn: #a15c00; --line: #d5dbe8;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'Hind Siliguri', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.6; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 20px 14px 40px; }
+  header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 26px; color: var(--primary); }
+  .by { margin-top: 4px; }
+  .by mark { background: #ffe600; padding: 0 6px; border-radius: 4px; color: #000; }
+  .by a { color: var(--primary); font-weight: 600; }
+  .badge { padding: 6px 12px; border-radius: 999px; font-weight: 600; font-size: 14px; border: 1.5px solid; }
+  .badge.off { color: var(--err); border-color: var(--err); background: #fdecef; }
+  .badge.on { color: var(--ok); border-color: var(--ok); background: #e6f6ec; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  .card h2 { margin: 0 0 10px; font-size: 18px; color: var(--primary); }
+  textarea { width: 100%; min-height: 150px; padding: 10px; border: 1.5px solid var(--line); border-radius: 10px; font: 14px/1.5 monospace; color: #000; resize: vertical; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; align-items: flex-end; }
+  label { display: block; font-weight: 600; margin-bottom: 4px; }
+  select { padding: 9px 10px; border: 1.5px solid var(--line); border-radius: 8px; font: inherit; color: #000; background: #fff; min-width: 190px; }
+  button { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 8px; border: 0; cursor: pointer; color: #fff; background: var(--primary); }
+  button.sec { background: #fff; color: #000; border: 1.5px solid var(--line); }
+  button.danger { background: var(--err); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  .count { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .stats { font-weight: 600; margin-bottom: 8px; }
+  .item { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 8px; }
+  .item .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .item .name { font-weight: 600; word-break: break-word; text-align: justify; }
+  .item .url { font-size: 12.5px; color: var(--muted); word-break: break-all; }
+  .st { font-size: 13px; font-weight: 700; padding: 2px 10px; border-radius: 999px; border: 1.5px solid; white-space: nowrap; }
+  .st.queued { color: #444; border-color: #444; }
+  .st.resolving { color: var(--warn); border-color: var(--warn); }
+  .st.downloading { color: var(--primary); border-color: var(--primary); }
+  .st.done { color: var(--ok); border-color: var(--ok); }
+  .st.error { color: var(--err); border-color: var(--err); }
+  .st.cancelled { color: #6a2fb5; border-color: #6a2fb5; }
+  .bar { height: 8px; background: #e3e8f3; border-radius: 6px; margin-top: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--primary); width: 0; transition: width .4s; }
+  .errmsg { color: var(--err); font-size: 13.5px; margin-top: 6px; text-align: justify; }
+  .acts { display: flex; gap: 6px; margin-top: 8px; }
+  .acts button { padding: 4px 12px; font-size: 13px; }
+  ol { margin: 6px 0 0; padding-left: 20px; text-align: justify; }
+  .empty { color: var(--muted); text-align: center; padding: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>FB Video Downloader</h1>
+      <div class="by"><mark>নোট প্রস্তুতকরণে: ইমাম মেহেদি</mark> · <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">facebook.com/emammehedi17</a></div>
+    </div>
+    <div id="ext" class="badge off">এক্সটেনশন সংযুক্ত নয়</div>
+  </header>
+
+  <section class="card">
+    <h2>ভিডিও লিঙ্ক দিন (প্রতি লাইনে একটি)</h2>
+    <textarea id="links" placeholder="https://www.facebook.com/watch/?v=...&#10;https://www.facebook.com/reel/...&#10;https://www.facebook.com/groups/.../posts/...&#10;https://fb.watch/..."></textarea>
+    <div class="count" id="count">০টি বৈধ ফেসবুক লিঙ্ক</div>
+    <div class="row">
+      <div>
+        <label for="fmt">ফরম্যাট</label>
+        <select id="fmt">
+          <option value="video">ভিডিও (MP4)</option>
+          <option value="audio">শুধু অডিও (M4A)</option>
+        </select>
+      </div>
+      <div id="qwrap">
+        <label for="q">রেজোলিউশন / কোয়ালিটি</label>
+        <select id="q">
+          <option value="best">সর্বোচ্চ (HD থাকলে HD, নইলে SD)</option>
+          <option value="hd">HD (720p/1080p-এর কাছাকাছি)</option>
+          <option value="sd">SD (ছোট ফাইল)</option>
+        </select>
+      </div>
+      <button id="go" disabled>ডাউনলোড শুরু করুন</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>ডাউনলোড কিউ</h2>
+    <div class="tools">
+      <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
+      <button class="sec" id="clear">সম্পন্ন/ব্যর্থ তালিকা মুছুন</button>
+      <button class="danger" id="cancelAll">সব বাতিল</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div id="list"><div class="empty">এখনো কোনো ভিডিও যোগ করা হয়নি।</div></div>
+  </section>
+
+  <section class="card">
+    <h2>ব্যবহারবিধি</h2>
+    <ol>
+      <li>Chrome / Edge / Brave-এ এক্সটেনশনটি লোড করুন এবং একই ব্রাউজারে ফেসবুকে লগইন করা রাখুন।</li>
+      <li>এই পেজে লিঙ্ক পেস্ট করে ফরম্যাট ও কোয়ালিটি বেছে নিন, তারপর শুরু করুন।</li>
+      <li>ব্রাউজার খোলা থাকলে এক্সটেনশন ব্যাকগ্রাউন্ডে কাজ করবে; ফাইল Downloads/FB-Videos ফোল্ডারে জমা হবে।</li>
+      <li>প্রাইভেট গ্রুপের ভিডিওর জন্য আপনার অ্যাকাউন্টকে সেই গ্রুপের সদস্য হতে হবে।</li>
+    </ol>
+  </section>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const STATUS = { queued: "অপেক্ষমাণ", resolving: "লিঙ্ক বিশ্লেষণ", downloading: "ডাউনলোড হচ্ছে", done: "সম্পন্ন", error: "ব্যর্থ", cancelled: "বাতিল" };
+  const BN = "০১২৩৪৫৬৭৮৯";
+  const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
+  let connected = false;
+  let items = [];
+
+  const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
+
+  window.addEventListener("message", (e) => {
+    if (e.source !== window || !e.data || e.data.src !== "FBDL_EXT") return;
+    if (e.data.type === "PONG") setConn(true);
+    if (e.data.type === "STATE") { setConn(true); items = e.data.items || []; render(); }
+  });
+
+  function setConn(v) {
+    connected = v;
+    const b = $("ext");
+    b.className = "badge " + (v ? "on" : "off");
+    b.textContent = v ? "এক্সটেনশন সংযুক্ত" : "এক্সটেনশন সংযুক্ত নয়";
+    updateGo();
+  }
+
+  function parseLinks() {
+    const re = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:facebook\.com|fb\.watch|fb\.com)\/[^\s"'<>]+/gi;
+    const found = ($("links").value.match(re) || []).map((s) => s.replace(/[),.;]+$/, ""));
+    return [...new Set(found)];
+  }
+
+  function updateGo() {
+    const n = parseLinks().length;
+    $("count").textContent = bn(n) + "টি বৈধ ফেসবুক লিঙ্ক";
+    $("go").disabled = !(connected && n > 0);
+  }
+
+  $("links").addEventListener("input", updateGo);
+  $("fmt").addEventListener("change", () => {
+    $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
+  });
+
+  $("go").addEventListener("click", () => {
+    const urls = parseLinks();
+    const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
+    send("ENQUEUE", { urls, quality });
+    $("links").value = "";
+    updateGo();
+  });
+  $("cancelAll").addEventListener("click", () => send("CANCEL_ALL"));
+  $("clear").addEventListener("click", () => send("CLEAR_FINISHED"));
+  $("retryFailed").addEventListener("click", () => send("RETRY_FAILED"));
+
+  function render() {
+    const list = $("list");
+    const c = (s) => items.filter((i) => i.status === s).length;
+    $("stats").textContent =
+      "মোট " + bn(items.length) + " · সম্পন্ন " + bn(c("done")) +
+      " · চলমান " + bn(c("downloading") + c("resolving")) +
+      " · অপেক্ষমাণ " + bn(c("queued")) + " · ব্যর্থ " + bn(c("error"));
+    list.textContent = "";
+    if (!items.length) {
+      const d = document.createElement("div");
+      d.className = "empty";
+      d.textContent = "এখনো কোনো ভিডিও যোগ করা হয়নি।";
+      list.appendChild(d);
+      return;
+    }
+    for (const it of items) {
+      const box = document.createElement("div"); box.className = "item";
+      const top = document.createElement("div"); top.className = "top";
+      const name = document.createElement("div"); name.className = "name";
+      name.textContent = (it.title || "ভিডিও") + (it.chosen ? " [" + it.chosen + "]" : "");
+      const st = document.createElement("span");
+      st.className = "st " + it.status;
+      st.textContent = STATUS[it.status] + (it.status === "downloading" ? " " + bn(it.progress || 0) + "%" : "");
+      top.append(name, st);
+      const url = document.createElement("div"); url.className = "url"; url.textContent = it.url;
+      box.append(top, url);
+      if (it.status === "downloading" || it.status === "done") {
+        const bar = document.createElement("div"); bar.className = "bar";
+        const i = document.createElement("i"); i.style.width = (it.progress || 0) + "%";
+        bar.appendChild(i); box.appendChild(bar);
+      }
+      if (it.error) { const e = document.createElement("div"); e.className = "errmsg"; e.textContent = it.error; box.appendChild(e); }
+      const acts = document.createElement("div"); acts.className = "acts";
+      if (["queued", "resolving", "downloading"].includes(it.status)) {
+        const b = document.createElement("button"); b.className = "sec"; b.textContent = "বাতিল";
+        b.onclick = () => send("CANCEL", { id: it.id }); acts.appendChild(b);
+      }
+      if (["error", "cancelled"].includes(it.status)) {
+        const b = document.createElement("button"); b.className = "sec"; b.textContent = "আবার চেষ্টা";
+        b.onclick = () => send("RETRY", { id: it.id }); acts.appendChild(b);
+      }
+      if (acts.children.length) box.appendChild(acts);
+      list.appendChild(box);
+    }
+  }
+
+  // এক্সটেনশনের উপস্থিতি যাচাই
+  let tries = 0;
+  const ping = () => { send("PING"); send("GET_STATE"); };
+  ping();
+  const t = setInterval(() => {
+    ping();
+    if (connected && ++tries > 3) clearInterval(t);
+  }, 1500);
+  updateGo();
+})();
+</script>
+</body>
+</html>
