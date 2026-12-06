@@ -20,12 +20,50 @@
         }
       },
       "required": ["cards", "updatedAt"]
+    },
+    "ArchiveDriveConfig": {
+      "title": "ArchiveDriveConfig",
+      "description": "Connected Google Drive admin account metadata and approved viewer Gmail list for Secured Archives items",
+      "type": "object",
+      "properties": {
+        "driveEmail": {
+          "type": "string",
+          "description": "Connected Google Drive Gmail address"
+        },
+        "driveName": {
+          "type": "string",
+          "description": "Connected Google Drive display name"
+        },
+        "drivePhotoUrl": {
+          "type": "string",
+          "description": "Profile picture URL for the connected Drive account"
+        },
+        "driveRootFolderId": {
+          "type": "string",
+          "description": "Google Drive folder ID of the ClassCaddy Archives root directory"
+        },
+        "connectedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp when Drive account was connected"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp of last update"
+        },
+        "approvedEmails": {
+          "type": "array",
+          "description": "List of approved Gmail addresses allowed view-only access to Secured items"
+        }
+      },
+      "required": ["driveEmail", "approvedEmails"]
     }
   },
   "firestore": {
     "/archive_settings/{docId}": {
       "schema": "ArchiveTree",
-      "description": "Global synchronized archive configuration document"
+      "description": "Global synchronized archive tree and drive_config configuration document"
     }
   }
 }

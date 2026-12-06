@@ -80,7 +80,7 @@ export const PrivacyPolicyView: React.FC = () => {
                 <strong>Google Firebase (Authentication &amp; Cloud Firestore):</strong> Your account authentication and study data are securely hosted on Google Cloud / Firebase infrastructure under your unique user ID.
               </li>
               <li>
-                <strong>Google OAuth 2.0 Compliance:</strong> Our use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. We only request basic profile and email scopes required for sign-in.
+                <strong>Google OAuth 2.0 Compliance:</strong> Our use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements. General sign-in uses basic profile and email scopes, while administrators may optionally authorize Google Drive (<code>drive.file</code>) access to upload and manage Archive resources they create or open with Class Caddy.
               </li>
             </ul>
           </section>

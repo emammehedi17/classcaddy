@@ -49,6 +49,10 @@ import {
   Square,
   Minimize2,
   Columns3,
+  Lock,
+  Unlock,
+  Cloud,
+  FolderInput,
 } from 'lucide-react';
 
 export type ExplorerLayout = 'large-icons' | 'medium-icons' | 'small-icons' | 'list' | 'details' | 'tiles';
@@ -71,6 +75,9 @@ interface Windows11ExplorerProps {
   onOpenUpload: () => void;
   onCloseExplorer: () => void;
   onCopyShareUrl?: (card: ArchiveCardButton) => void;
+  onToggleSecured?: (card: ArchiveCardButton) => void;
+  onOpenMoveModal?: (card: ArchiveCardButton) => void;
+  onPasteExplorerItem?: (item: { card: ArchiveCardButton; sourcePath: string[]; op: 'copy' | 'cut' }) => Promise<void>;
 }
 
 export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
@@ -89,6 +96,9 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
   onOpenUpload,
   onCloseExplorer,
   onCopyShareUrl,
+  onToggleSecured,
+  onOpenMoveModal,
+  onPasteExplorerItem,
 }) => {
   // View mode and sorting state
   const [layout, setLayout] = useState<ExplorerLayout>(() => {
@@ -98,7 +108,7 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [clipboardItem, setClipboardItem] = useState<{ card: ArchiveCardButton; op: 'copy' | 'cut' } | null>(null);
+  const [clipboardItem, setClipboardItem] = useState<{ card: ArchiveCardButton; sourcePath: string[]; op: 'copy' | 'cut' } | null>(null);
 
   // Quick Rename inline
   const [renamingId, setRenamingId] = useState<string | null>(null);
@@ -285,8 +295,8 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
       const count = card.children?.length || 0;
       return `${count} ${count === 1 ? 'item' : 'items'}`;
     }
-    const len = card.fileData?.length || card.htmlContent?.length;
-    if (!len) return '--';
+    const len = card.fileSize || card.fileData?.length || card.htmlContent?.length;
+    if (!len) return card.driveFileId ? 'Drive' : '--';
     const kb = len / 1024;
     if (kb < 1024) return `${kb.toFixed(1)} KB`;
     return `${(kb / 1024).toFixed(2)} MB`;
@@ -325,17 +335,24 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
 
   // Admin Actions: Copy / Cut / Paste
   const handleCopy = (card: ArchiveCardButton) => {
-    setClipboardItem({ card, op: 'copy' });
+    setClipboardItem({ card, sourcePath: [...folderPath], op: 'copy' });
   };
 
   const handleCut = (card: ArchiveCardButton) => {
-    setClipboardItem({ card, op: 'cut' });
+    setClipboardItem({ card, sourcePath: [...folderPath], op: 'cut' });
   };
 
-  const handlePaste = () => {
+  const handlePaste = async () => {
     if (!clipboardItem) return;
-    const { card, op } = clipboardItem;
+    if (onPasteExplorerItem) {
+      await onPasteExplorerItem(clipboardItem);
+      if (clipboardItem.op === 'cut') {
+        setClipboardItem(null);
+      }
+      return;
+    }
 
+    const { card, op } = clipboardItem;
     if (op === 'copy') {
       const newCopy: ArchiveCardButton = {
         ...card,
@@ -345,7 +362,6 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
       };
       onSaveCurrentCards([...cards, newCopy]);
     } else if (op === 'cut') {
-      // Check if already in current list
       const exists = cards.some((c) => c.id === card.id);
       if (!exists) {
         onSaveCurrentCards([...cards, card]);
@@ -402,12 +418,28 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
       lg: 'w-14 h-14',
     };
 
+    const overlayBadges = (
+      <>
+        {card.isSecured && (
+          <span title="Secured" className="absolute -top-1 -right-1">
+            <Lock className="w-3 h-3 text-amber-500 bg-slate-900 rounded-full p-0.5 shadow" />
+          </span>
+        )}
+        {card.driveFileId && !isFolder && (
+          <span title="Stored on Google Drive" className="absolute -bottom-0.5 -left-0.5">
+            <Cloud className="w-2.5 h-2.5 text-emerald-500 bg-slate-900 rounded-full p-0.5" />
+          </span>
+        )}
+      </>
+    );
+
     if (isFolder) {
       return (
         <div className="relative flex items-center justify-center">
           <Folder
             className={`${sizeClasses[size]} text-amber-500 fill-amber-400 drop-shadow-sm transition-transform group-hover:scale-105`}
           />
+          {overlayBadges}
         </div>
       );
     }
@@ -417,6 +449,7 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
           <FileCode
             className={`${sizeClasses[size]} text-emerald-500 fill-emerald-100/50 drop-shadow-sm transition-transform group-hover:scale-105`}
           />
+          {overlayBadges}
         </div>
       );
     }
@@ -426,6 +459,7 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
           <FileText
             className={`${sizeClasses[size]} text-rose-500 fill-rose-100/50 drop-shadow-sm transition-transform group-hover:scale-105`}
           />
+          {overlayBadges}
         </div>
       );
     }
@@ -436,6 +470,7 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
             className={`${sizeClasses[size]} text-blue-500 fill-blue-100/50 drop-shadow-sm transition-transform group-hover:scale-105`}
           />
           <ExternalLink className="w-2.5 h-2.5 absolute -bottom-0.5 -right-0.5 text-blue-700 bg-white rounded-full p-0.5" />
+          {overlayBadges}
         </div>
       );
     }
@@ -444,6 +479,7 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
         <File
           className={`${sizeClasses[size]} text-indigo-500 fill-indigo-100/50 drop-shadow-sm transition-transform group-hover:scale-105`}
         />
+        {overlayBadges}
       </div>
     );
   };
@@ -633,6 +669,26 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
                         >
                           <Scissors className="w-4 h-4" />
                         </button>
+                        {onOpenMoveModal && (
+                          <button
+                            onClick={() => onOpenMoveModal(selCard)}
+                            className={`p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 text-blue-500`}
+                            title="Move to Folder..."
+                          >
+                            <FolderInput className="w-4 h-4" />
+                          </button>
+                        )}
+                        {onToggleSecured && (
+                          <button
+                            onClick={() => onToggleSecured(selCard)}
+                            className={`p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 ${
+                              selCard.isSecured ? 'text-amber-500' : 'text-gray-400'
+                            }`}
+                            title={selCard.isSecured ? 'Secured (Click to Make Public)' : 'Public (Click to Make Secured)'}
+                          >
+                            {selCard.isSecured ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+                          </button>
+                        )}
                         <button
                           onClick={() => handleStartRename(selCard)}
                           className={`p-1.5 rounded-md hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-500 dark:text-gray-300`}
@@ -1370,6 +1426,39 @@ export const Windows11Explorer: React.FC<Windows11ExplorerProps> = ({
                 <Edit3 className="w-3.5 h-3.5" />
                 <span>Rename</span>
               </button>
+              {onOpenMoveModal && (
+                <button
+                  onClick={() => {
+                    onOpenMoveModal(contextMenu.card!);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-emerald-600 hover:text-white transition"
+                >
+                  <FolderInput className="w-3.5 h-3.5" />
+                  <span>Move to Folder...</span>
+                </button>
+              )}
+              {onToggleSecured && (
+                <button
+                  onClick={() => {
+                    onToggleSecured(contextMenu.card!);
+                    setContextMenu(null);
+                  }}
+                  className="w-full px-3 py-1.5 flex items-center gap-2 text-left hover:bg-amber-600 hover:text-white transition"
+                >
+                  {contextMenu.card.isSecured ? (
+                    <>
+                      <Unlock className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Make Public (Unsecure)</span>
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="w-3.5 h-3.5 text-amber-400" />
+                      <span>Make Secured</span>
+                    </>
+                  )}
+                </button>
+              )}
               <button
                 onClick={() => {
                   onOpenEditModal(contextMenu.card!);

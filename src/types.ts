@@ -23,7 +23,7 @@ export interface ArchiveCardButton {
   htmlContent?: string;
   fileName?: string;
   fileType?: string;
-  fileData?: string; // base64 Data URL or string content for any file type (PDF, doc, img, etc)
+  fileData?: string; // legacy base64 Data URL or string content (migrated to Google Drive)
   children?: ArchiveCardButton[];
   openInNewTab?: boolean;
   iconName?: 'GraduationCap' | 'BookOpen' | 'Award' | 'Briefcase' | 'FileText' | 'Sparkles' | 'Layers' | 'Compass' | 'Folder' | 'FolderTree' | 'Globe';
@@ -33,6 +33,25 @@ export interface ArchiveCardButton {
   urlSlug?: string; // Custom file name or slug used in the shareable URL
   hasFileData?: boolean;
   fileSize?: number;
+  storageProvider?: 'gdrive' | 'firebase' | 'url';
+  driveFileId?: string;
+  driveFolderId?: string;
+  driveMimeType?: string;
+  driveWebViewLink?: string;
+  driveEmbedUrl?: string;
+  isSecured?: boolean;
+  allowedEmails?: string[];
+}
+
+export interface DriveConnectionConfig {
+  driveEmail: string;
+  driveName?: string;
+  drivePhotoUrl?: string;
+  driveRootFolderId?: string;
+  connectedAt?: string;
+  updatedAt?: string;
+  updatedBy?: string;
+  approvedEmails: string[];
 }
 
 export interface PoemLine {

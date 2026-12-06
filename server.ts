@@ -151,6 +151,40 @@ async function startServer() {
     res.json({ success: true });
   });
 
+  // Public (non-secured) Google Drive file proxy so public HTML documents uploaded to Drive can render directly
+  app.get('/api/drive/public-file/:fileId', async (req: Request, res: Response) => {
+    const fileId = (req.params.fileId || '').trim();
+    if (!/^[a-zA-Z0-9_-]{10,120}$/.test(fileId)) {
+      res.status(400).json({ error: 'Invalid Drive file ID' });
+      return;
+    }
+
+    try {
+      const driveUrl = `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
+      const upstream = await fetch(driveUrl, { redirect: 'follow' });
+      if (!upstream.ok) {
+        res.status(upstream.status).send('File is unavailable or protected.');
+        return;
+      }
+
+      const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+      // Ensure protected/login pages returned by Google aren't served as document content
+      const finalUrl = upstream.url || '';
+      if (finalUrl.includes('accounts.google.com')) {
+        res.status(403).send('This file requires authorized Google Drive viewer access.');
+        return;
+      }
+
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      const arrayBuf = await upstream.arrayBuffer();
+      res.send(Buffer.from(arrayBuf));
+    } catch (err) {
+      console.error('Public Drive proxy error:', err);
+      res.status(502).send('Could not load file from Google Drive.');
+    }
+  });
+
 
 
   // Vite development middleware or static production serving
