@@ -357,7 +357,7 @@
   const snap = new Map();   // id -> সর্বশেষ প্রগ্রেস স্ন্যাপশট (ইন্টারপোলেশনের জন্য)
   const refs = new Map();   // id -> লাইভ আপডেট হওয়া DOM এলিমেন্ট
   const boxes = new Map();  // id -> আইটেম কার্ড (অটো-স্ক্রলের জন্য)
-  let lastFocus = null, lastUserScroll = 0;
+  let lastFocus = null, follow = false, lastWheel = 0;
 
   const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
   const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -404,8 +404,12 @@
       const sig = items.map((i) => [i.id, i.status, i.name, i.title, i.error, i.chosen, i.pick && i.pick.ext].join("|")).join("~");
       if (sig !== lastSig) { lastSig = sig; render(); }
       const cur = items.find((i) => i.status === "downloading");
-      if (!cur) lastFocus = null;
-      else if (cur.id !== lastFocus) { lastFocus = cur.id; centerOn(cur.id); }
+      if (!cur) { lastFocus = null; follow = false; }
+      else if (cur.id !== lastFocus) {
+        lastFocus = cur.id;
+        // নতুন ভিডিও ডাউনলোড শুরু হলে সেটিকে পর্দার মাঝখানে এনে ধরে রাখা হবে
+        if ($("autoScroll").checked && Date.now() - lastWheel > 600) follow = true;
+      }
     }
   });
 
@@ -601,6 +605,19 @@
   // প্রতি ফ্রেমে চলা মসৃণ প্রগ্রেস
   function tick() {
     const now = performance.now();
+    // বর্তমান ডাউনলোডের কার্ডটি পর্দার ঠিক মাঝখানে রাখা (ব্যবহারকারী নিজে স্ক্রল করলে থেমে যায়)
+    if (follow) {
+      const curIt = items.find((i) => i.status === "downloading");
+      const box = curIt && boxes.get(curIt.id);
+      if (box) {
+        const r = box.getBoundingClientRect();
+        const delta = r.top + r.height / 2 - window.innerHeight / 2;
+        if (Math.abs(delta) > 3) {
+          const step = Math.abs(delta) < 40 ? delta : delta * 0.16;
+          window.scrollBy({ top: step, behavior: "instant" });
+        }
+      }
+    }
     const total = items.length;
     const done = items.filter((i) => i.status === "done").length;
     let curSum = 0;
@@ -661,18 +678,23 @@
   $("sideToggle").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
-  // ---------- চলমান ফাইলকে পর্দার মাঝখানে আনা ----------
-  const markUser = () => { lastUserScroll = Date.now(); };
-  ["wheel", "touchmove", "keydown", "pointerdown"].forEach((ev) => window.addEventListener(ev, markUser, { passive: true }));
+  // ---------- অটো-স্ক্রল: ব্যবহারকারী নিজে স্ক্রল করলে অনুসরণ থামে, নতুন ডাউনলোড শুরু হলে আবার চালু ----------
+  const inSidebar = (e) => layout.classList.contains("collapsed") && e.target && e.target.closest && e.target.closest("#leftCol");
+  window.addEventListener("wheel", (e) => { if (inSidebar(e)) return; follow = false; lastWheel = Date.now(); }, { passive: true });
+  window.addEventListener("touchmove", (e) => { if (inSidebar(e)) return; follow = false; lastWheel = Date.now(); }, { passive: true });
+  window.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (/INPUT|TEXTAREA|SELECT/.test(tag)) return;
+    if (["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "].includes(e.key)) follow = false;
+  });
+  window.addEventListener("pointerdown", (e) => {            // স্ক্রলবার ধরে টানলে
+    if (e.clientX >= document.documentElement.clientWidth) follow = false;
+  }, { passive: true });
   $("autoScroll").checked = load("fbdl_autoscroll") !== "0";
-  $("autoScroll").addEventListener("change", () => store("fbdl_autoscroll", $("autoScroll").checked ? "1" : "0"));
-  function centerOn(id) {
-    if (!$("autoScroll").checked || Date.now() - lastUserScroll < 2500) return;
-    requestAnimationFrame(() => {
-      const b = boxes.get(id);
-      if (b) b.scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-  }
+  $("autoScroll").addEventListener("change", () => {
+    store("fbdl_autoscroll", $("autoScroll").checked ? "1" : "0");
+    follow = $("autoScroll").checked && !!items.find((i) => i.status === "downloading");
+  });
 
   // স্টোরে প্রকাশ করার পর এখানে লিঙ্ক বসান (ফাঁকা থাকলে বাটন লুকানো থাকে)
   const STORE_URL = "";
