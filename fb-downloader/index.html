@@ -22,7 +22,6 @@
     --line: #d3daea;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
   body {
     margin: 0; font-family: 'Hind Siliguri', system-ui, sans-serif;
     background: var(--bg); color: var(--text); line-height: 1.6;
@@ -89,13 +88,29 @@
   .layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 14px; align-items: start; }
   .col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
   .col .card { margin-top: 0; }
-  .col.right { position: sticky; top: 12px; }
-  #list { max-height: max(280px, calc(100vh - 360px)); overflow-y: auto; padding-right: 4px; }
   @media (max-width: 900px) {
     .layout { grid-template-columns: 1fr; }
-    .col.right { position: static; }
-    #list { max-height: none; }
   }
+  .wrap.wide { max-width: 1600px; }
+  .layout.collapsed { grid-template-columns: 1fr; }
+  .layout.collapsed .col.left {
+    position: fixed; top: 0; left: 0; bottom: 0; width: min(460px, 94vw); z-index: 60;
+    background: var(--bg); padding: 14px; overflow-y: auto; transform: translateX(-108%);
+    transition: transform .25s ease; box-shadow: 8px 0 30px rgba(0,0,0,.3);
+  }
+  .layout.collapsed.open .col.left { transform: none; }
+  #backdrop { position: fixed; inset: 0; background: rgba(10,16,40,.45); z-index: 55; display: none; }
+  #rail { position: fixed; left: 0; top: 150px; z-index: 40; display: none; flex-direction: column; gap: 8px; }
+  #rail button {
+    border-radius: 0 14px 14px 0; padding: 10px 12px 10px 10px; font-size: 14px; line-height: 1.25;
+    box-shadow: 0 4px 14px rgba(20,40,120,.3); text-align: left;
+  }
+  #rail button small { display: block; font-weight: 500; font-size: 11.5px; opacity: .92; }
+  .qhead { position: sticky; top: 0; z-index: 10; background: #fff; padding: 8px 0 6px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
+  .qhead .tools { margin-bottom: 8px; align-items: center; }
+  .qhead .overall { margin-bottom: 0; }
+  .autoscroll { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; margin: 0; cursor: pointer; }
+  .autoscroll input { width: 17px; height: 17px; }
   .conc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
   .conc label { margin: 0; white-space: nowrap; }
   .conc select { width: auto; min-width: 90px; padding: 6px 10px; }
@@ -227,15 +242,16 @@
     </ol>
   </section>
 
-  <div class="layout">
-  <div class="col">
-    <section class="card">
+  <div class="layout" id="layout">
+  <div class="col left" id="leftCol">
+    <button class="sec" id="sideToggle" type="button">◀ সাইডবারে লুকান</button>
+    <section class="card" id="sec1">
       <h2><span class="n">১</span> ভিডিও লিঙ্ক দিন</h2>
       <textarea id="links" placeholder="প্রতি লাইনে একটি করে লিঙ্ক দিন, যে ক্রমে দেবেন সেই ক্রমেই নামবে&#10;&#10;https://www.facebook.com/groups/.../posts/...&#10;https://www.facebook.com/reel/...&#10;https://www.facebook.com/watch/?v=...&#10;https://fb.watch/..."></textarea>
       <div class="count" id="count">০টি বৈধ ফেসবুক লিঙ্ক</div>
     </section>
 
-    <section class="card">
+    <section class="card" id="sec2">
       <h2><span class="n">২</span> নাম ও কোয়ালিটি</h2>
 
       <div class="field">
@@ -279,12 +295,18 @@
   <div class="col right">
   <section class="card">
     <h2><span class="n">৩</span> ডাউনলোড কিউ</h2>
-    <div class="note"><b>প্রতিবার "Save As" ডায়ালগ এলে:</b> ব্রাউজারের <b>Settings → Downloads</b> (brave://settings/downloads) থেকে "প্রতিবার কোথায় সেভ হবে জিজ্ঞাসা করুন" (Ask where to save each file before downloading) অপশনটি বন্ধ করুন এবং "Location" এ আপনার পছন্দের ফোল্ডার ঠিক করে দিন। এরপর সব ফাইল নিজে নিজে সেখানেই সেভ হবে।</div>
+    <div class="qhead">
     <div class="tools">
       <button class="sec" id="pauseAll">⏸ সব পজ করুন</button>
       <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
       <button class="sec" id="clear">সম্পন্ন / ব্যর্থ তালিকা মুছুন</button>
       <button class="danger" id="cancelAll">সব বাতিল</button>
+      <label class="autoscroll"><input type="checkbox" id="autoScroll" checked> অটো-স্ক্রল</label>
+    </div>
+    <div class="overall">
+      <div class="row"><span id="stats">মোট ০ · সম্পন্ন ০</span><span id="pct">০%</span></div>
+      <div class="bar" id="obar"><i id="ofill"></i></div>
+    </div>
     </div>
     <div class="conc">
       <label for="conc">একসাথে ডাউনলোড</label>
@@ -296,10 +318,7 @@
       </select>
       <span class="hint">ফাইলের নাম আগেই ঠিক করা থাকে, তাই সিরিয়াল এলোমেলো হয় না। ফেসবুক প্রতি ফাইলে স্পিড কমিয়ে রাখলে একসাথে বেশি নামালে সুবিধা হতে পারে; তবে অতিরিক্ত দিলে সাময়িক ব্লকের ঝুঁকি থাকে।</span>
     </div>
-    <div class="overall">
-      <div class="row"><span id="stats">মোট ০ · সম্পন্ন ০</span><span id="pct">০%</span></div>
-      <div class="bar" id="obar"><i id="ofill"></i></div>
-    </div>
+    <div class="note"><b>প্রতিবার "Save As" ডায়ালগ এলে:</b> ব্রাউজারের <b>Settings → Downloads</b> (brave://settings/downloads) থেকে "প্রতিবার কোথায় সেভ হবে জিজ্ঞাসা করুন" (Ask where to save each file before downloading) অপশনটি বন্ধ করুন এবং "Location" এ আপনার পছন্দের ফোল্ডার ঠিক করে দিন। এরপর সব ফাইল নিজে নিজে সেখানেই সেভ হবে।</div>
     <div id="list"><div class="empty">এখনো কোনো ভিডিও যোগ করা হয়নি।</div></div>
   </section>
   </div>
@@ -316,6 +335,12 @@
   </section>
 
   <footer>Extension Created by <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">Emam Mehedi</a></footer>
+</div>
+
+<div id="backdrop"></div>
+<div id="rail">
+  <button id="railLinks" type="button">১<small>লিঙ্ক</small></button>
+  <button id="railName" type="button">২<small>নাম</small></button>
 </div>
 
 <div class="modal" id="modal">
@@ -340,6 +365,8 @@
   let connected = false, items = [], settings = { concurrency: 1, paused: false }, lastSig = "";
   const snap = new Map();   // id -> সর্বশেষ প্রগ্রেস স্ন্যাপশট (ইন্টারপোলেশনের জন্য)
   const refs = new Map();   // id -> লাইভ আপডেট হওয়া DOM এলিমেন্ট
+  const boxes = new Map();  // id -> আইটেম কার্ড (অটো-স্ক্রলের জন্য)
+  let lastFocus = null, lastUserScroll = 0;
 
   const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
   const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
@@ -385,6 +412,9 @@
       }
       const sig = items.map((i) => [i.id, i.status, i.name, i.title, i.error, i.chosen, i.pick && i.pick.ext].join("|")).join("~");
       if (sig !== lastSig) { lastSig = sig; render(); }
+      const cur = items.find((i) => i.status === "downloading");
+      if (!cur) lastFocus = null;
+      else if (cur.id !== lastFocus) { lastFocus = cur.id; centerOn(cur.id); }
     }
   });
 
@@ -470,6 +500,7 @@
     const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
     const folder = $("folder").value.trim() || "FB-Videos";
     send("ENQUEUE", { entries, quality, folder });
+    setCollapsed(true);
     store("fbdl_folder", folder);
     if (base.trim()) {
       const next = makeNames(base, 1, urls.length)[0];
@@ -503,8 +534,8 @@
 
   function render() {
     const list = $("list");
-    const keepScroll = list.scrollTop;
-    refs.clear();
+    const keepY = window.scrollY;
+    refs.clear(); boxes.clear();
     const c = (s) => items.filter((i) => i.status === s).length;
     const total = items.length;
     $("stats").textContent =
@@ -571,8 +602,9 @@
 
       box.appendChild(body);
       list.appendChild(box);
+      boxes.set(it.id, box);
     });
-    list.scrollTop = keepScroll;
+    window.scrollTo({ top: keepY, behavior: "instant" });
   }
 
   // প্রতি ফ্রেমে চলা মসৃণ প্রগ্রেস
@@ -618,6 +650,46 @@
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+
+  // ---------- সাইডবার (১ ও ২ নম্বর অংশ) ----------
+  const layout = $("layout");
+  function setCollapsed(v) {
+    layout.classList.toggle("collapsed", v);
+    layout.classList.remove("open");
+    document.querySelector(".wrap").classList.toggle("wide", v);
+    $("rail").style.display = v ? "flex" : "none";
+    $("backdrop").style.display = "none";
+    $("sideToggle").textContent = v ? "✕ বন্ধ করুন" : "◀ সাইডবারে লুকান";
+  }
+  function openDrawer(n) {
+    layout.classList.add("open");
+    $("backdrop").style.display = "block";
+    setTimeout(() => $("sec" + n).scrollIntoView({ block: "start" }), 30);
+  }
+  function closeDrawer() {
+    layout.classList.remove("open");
+    $("backdrop").style.display = "none";
+  }
+  $("sideToggle").addEventListener("click", () => {
+    if (layout.classList.contains("collapsed")) closeDrawer(); else setCollapsed(true);
+  });
+  $("railLinks").addEventListener("click", () => openDrawer(1));
+  $("railName").addEventListener("click", () => openDrawer(2));
+  $("backdrop").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
+
+  // ---------- চলমান ফাইলকে পর্দার মাঝখানে আনা ----------
+  const markUser = () => { lastUserScroll = Date.now(); };
+  ["wheel", "touchmove", "keydown", "pointerdown"].forEach((ev) => window.addEventListener(ev, markUser, { passive: true }));
+  $("autoScroll").checked = load("fbdl_autoscroll") !== "0";
+  $("autoScroll").addEventListener("change", () => store("fbdl_autoscroll", $("autoScroll").checked ? "1" : "0"));
+  function centerOn(id) {
+    if (!$("autoScroll").checked || Date.now() - lastUserScroll < 2500) return;
+    requestAnimationFrame(() => {
+      const b = boxes.get(id);
+      if (b) b.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
 
   // স্টোরে প্রকাশ করার পর এখানে লিঙ্ক বসান (ফাঁকা থাকলে বাটন লুকানো থাকে)
   const STORE_URL = "";
