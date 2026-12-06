@@ -61,7 +61,7 @@
   .badge.off { color: var(--err); } .badge.off i { background: var(--err); }
   .badge.on { color: var(--ok); } .badge.on i { background: var(--ok); box-shadow: 0 0 0 4px rgba(10,122,59,.2); }
 
-  .wrap { max-width: 1180px; margin: -48px auto 0; padding: 0 14px 40px; position: relative; z-index: 2; }
+  .wrap { max-width: 1180px; margin: -48px auto 0; padding: 0 14px 40px; position: relative; }
 
   /* ---------- Feature chips ---------- */
   .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-bottom: 14px; }
@@ -99,13 +99,9 @@
     transition: transform .25s ease; box-shadow: 8px 0 30px rgba(0,0,0,.3);
   }
   .layout.collapsed.open .col.left { transform: none; }
-  #backdrop { position: fixed; inset: 0; background: rgba(10,16,40,.45); z-index: 55; display: none; }
-  #rail { position: fixed; left: 0; top: 150px; z-index: 40; display: none; flex-direction: column; gap: 8px; }
-  #rail button {
-    border-radius: 0 14px 14px 0; padding: 10px 12px 10px 10px; font-size: 14px; line-height: 1.25;
-    box-shadow: 0 4px 14px rgba(20,40,120,.3); text-align: left;
-  }
-  #rail button small { display: block; font-weight: 500; font-size: 11.5px; opacity: .92; }
+  .layout:not(.collapsed) #sideToggle { display: none; }
+  button.iconbtn { padding: 9px 11px; display: inline-flex; align-items: center; justify-content: center; }
+  button.iconbtn.on { background: #e8eeff; border-color: var(--primary); color: var(--primary-d); }
   .qhead { position: sticky; top: 0; z-index: 10; background: #fff; padding: 8px 0 6px; margin: 0 0 8px; border-bottom: 1px solid var(--line); }
   .qhead .tools { margin-bottom: 8px; align-items: center; }
   .qhead .overall { margin-bottom: 0; }
@@ -119,7 +115,7 @@
   .st.paused { color: #a15c00; border-color: #a15c00; }
   .acts { flex-wrap: wrap; }
   button.warn { color: var(--err); border-color: var(--err); }
-  .modal { position: fixed; inset: 0; background: rgba(10,16,40,.55); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal { position: fixed; inset: 0; background: rgba(10,16,40,.55); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
   .modal .box { background: #fff; border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
   .modal .box h3 { margin: 0 0 8px; color: var(--err); font-size: 18px; }
   .modal .box p { margin: 0 0 16px; text-align: justify; font-weight: 500; }
@@ -244,7 +240,7 @@
 
   <div class="layout" id="layout">
   <div class="col left" id="leftCol">
-    <button class="sec" id="sideToggle" type="button">◀ সাইডবারে লুকান</button>
+    <button class="sec" id="sideToggle" type="button">✕ বন্ধ করুন</button>
     <section class="card" id="sec1">
       <h2><span class="n">১</span> ভিডিও লিঙ্ক দিন</h2>
       <textarea id="links" placeholder="প্রতি লাইনে একটি করে লিঙ্ক দিন, যে ক্রমে দেবেন সেই ক্রমেই নামবে&#10;&#10;https://www.facebook.com/groups/.../posts/...&#10;https://www.facebook.com/reel/...&#10;https://www.facebook.com/watch/?v=...&#10;https://fb.watch/..."></textarea>
@@ -297,6 +293,7 @@
     <h2><span class="n">৩</span> ডাউনলোড কিউ</h2>
     <div class="qhead">
     <div class="tools">
+      <button class="sec iconbtn" id="sbBtn" type="button" title="১ ও ২ নম্বর অংশ (লিঙ্ক ও নাম) খুলুন / লুকান" aria-label="সাইডবার"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
       <button class="sec" id="pauseAll">⏸ সব পজ করুন</button>
       <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
       <button class="sec" id="clear">সম্পন্ন / ব্যর্থ তালিকা মুছুন</button>
@@ -335,12 +332,6 @@
   </section>
 
   <footer>Extension Created by <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">Emam Mehedi</a></footer>
-</div>
-
-<div id="backdrop"></div>
-<div id="rail">
-  <button id="railLinks" type="button">১<small>লিঙ্ক</small></button>
-  <button id="railName" type="button">২<small>নাম</small></button>
 </div>
 
 <div class="modal" id="modal">
@@ -656,26 +647,18 @@
   function setCollapsed(v) {
     layout.classList.toggle("collapsed", v);
     layout.classList.remove("open");
+    $("sbBtn").classList.remove("on");
     document.querySelector(".wrap").classList.toggle("wide", v);
-    $("rail").style.display = v ? "flex" : "none";
-    $("backdrop").style.display = "none";
-    $("sideToggle").textContent = v ? "✕ বন্ধ করুন" : "◀ সাইডবারে লুকান";
   }
-  function openDrawer(n) {
-    layout.classList.add("open");
-    $("backdrop").style.display = "block";
-    setTimeout(() => $("sec" + n).scrollIntoView({ block: "start" }), 30);
-  }
-  function closeDrawer() {
-    layout.classList.remove("open");
-    $("backdrop").style.display = "none";
-  }
-  $("sideToggle").addEventListener("click", () => {
-    if (layout.classList.contains("collapsed")) closeDrawer(); else setCollapsed(true);
+  function openDrawer() { layout.classList.add("open"); $("sbBtn").classList.add("on"); }
+  function closeDrawer() { layout.classList.remove("open"); $("sbBtn").classList.remove("on"); }
+  // একটিই আইকন: দুই কলাম থাকলে লুকায়; লুকানো থাকলে সাইডবার খোলা/বন্ধ করে
+  $("sbBtn").addEventListener("click", () => {
+    if (!layout.classList.contains("collapsed")) setCollapsed(true);
+    else if (layout.classList.contains("open")) closeDrawer();
+    else openDrawer();
   });
-  $("railLinks").addEventListener("click", () => openDrawer(1));
-  $("railName").addEventListener("click", () => openDrawer(2));
-  $("backdrop").addEventListener("click", closeDrawer);
+  $("sideToggle").addEventListener("click", closeDrawer);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDrawer(); });
 
   // ---------- চলমান ফাইলকে পর্দার মাঝখানে আনা ----------
