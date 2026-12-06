@@ -111,6 +111,7 @@
   .conc label { margin: 0; white-space: nowrap; }
   .conc select { width: auto; min-width: 90px; padding: 6px 10px; }
   .conc .hint { flex: 1 1 260px; margin: 0; }
+  .retryline { color: var(--warn); font-size: 13.5px; font-weight: 600; margin-top: 4px; }
   .item.paused { border-color: #a15c00; }
   .st.paused { color: #a15c00; border-color: #a15c00; }
   .acts { flex-wrap: wrap; }
@@ -306,6 +307,7 @@
     </div>
     </div>
     <div class="conc">
+      <label class="autoscroll" title="বাকি সব ভিডিও শেষ হলে ব্যর্থগুলো নিজে নিজে আবার চেষ্টা হবে, বারবার"><input type="checkbox" id="autoRetry" checked> ব্যর্থ ভিডিও নিজে নিজে আবার চেষ্টা</label>
       <label for="conc">একসাথে ডাউনলোড</label>
       <select id="conc">
         <option value="1">১টি</option><option value="2">২টি</option><option value="3">৩টি</option>
@@ -357,6 +359,7 @@
   const snap = new Map();   // id -> সর্বশেষ প্রগ্রেস স্ন্যাপশট (ইন্টারপোলেশনের জন্য)
   const refs = new Map();   // id -> লাইভ আপডেট হওয়া DOM এলিমেন্ট
   const boxes = new Map();  // id -> আইটেম কার্ড (অটো-স্ক্রলের জন্য)
+  const retryRefs = new Map(); // id -> পুনঃচেষ্টার কাউন্টডাউন লাইন
   let lastFocus = null, follow = false, lastWheel = 0;
 
   const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
@@ -385,6 +388,7 @@
         settings = e.data.settings;
         if (document.activeElement !== $("conc")) $("conc").value = String(settings.concurrency || 1);
         $("pauseAll").textContent = settings.paused ? "▶ সব চালু করুন" : "⏸ সব পজ করুন";
+        if (document.activeElement !== $("autoRetry")) $("autoRetry").checked = settings.autoRetry !== false;
       }
       const now = performance.now();
       for (const it of items) {
@@ -403,7 +407,7 @@
       }
       const sig = items.map((i) => [i.id, i.status, i.name, i.title, i.error, i.chosen, i.pick && i.pick.ext].join("|")).join("~");
       if (sig !== lastSig) { lastSig = sig; render(); }
-      const cur = items.find((i) => i.status === "downloading");
+      const cur = focusItem();
       if (!cur) { lastFocus = null; follow = false; }
       else if (cur.id !== lastFocus) {
         lastFocus = cur.id;
@@ -412,6 +416,11 @@
       }
     }
   });
+
+  // পর্দার সামনে আনার অগ্রাধিকার: চলমান ডাউনলোড; না থাকলে যেটির লিঙ্ক যাচাই (চেষ্টা) চলছে
+  function focusItem() {
+    return items.find((i) => i.status === "downloading") || items.find((i) => i.status === "resolving") || null;
+  }
 
   function setConn(v) {
     connected = v;
@@ -485,6 +494,7 @@
     store("fbdl_fmt", $("fmt").value);
     $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
   });
+  $("autoRetry").addEventListener("change", () => send("SET_AUTORETRY", { value: $("autoRetry").checked }));
   $("conc").addEventListener("change", () => send("SET_CONCURRENCY", { value: parseInt($("conc").value, 10) }));
 
   $("go").addEventListener("click", () => {
@@ -530,7 +540,7 @@
   function render() {
     const list = $("list");
     const keepY = window.scrollY;
-    refs.clear(); boxes.clear();
+    refs.clear(); boxes.clear(); retryRefs.clear();
     const c = (s) => items.filter((i) => i.status === s).length;
     const total = items.length;
     $("stats").textContent =
@@ -577,12 +587,18 @@
         body.appendChild(m);
       }
       if (it.error) body.appendChild(el("div", "errmsg", it.error));
+      if (it.status === "error") {
+        const rl = el("div", "retryline", "");
+        body.appendChild(rl);
+        retryRefs.set(it.id, rl);
+      }
 
       const acts = el("div", "acts");
       if (it.status === "downloading") acts.appendChild(btn("⏸ পজ", "sec", () => send("PAUSE", { id: it.id })));
       if (it.status === "paused") acts.appendChild(btn("▶ চালু", "sec", () => send("RESUME", { id: it.id })));
       if (LIVE.includes(it.status)) acts.appendChild(btn("বাতিল", "sec", () => send("CANCEL", { id: it.id })));
-      if (["error", "cancelled"].includes(it.status)) acts.appendChild(btn("আবার চেষ্টা", "sec", () => send("RETRY", { id: it.id })));
+      if (["error", "cancelled"].includes(it.status)) acts.appendChild(btn("এখনই আবার চেষ্টা", "sec", () => send("RETRY", { id: it.id })));
+      if (it.status === "error" && settings.autoRetry !== false) acts.appendChild(btn("পুনঃচেষ্টা থামান", "sec", () => send("CANCEL", { id: it.id })));
       if (it.status === "done") {
         acts.appendChild(btn("🗑 ফাইল মুছুন", "sec warn", async () => {
           if (await askConfirm("\"" + shown + "\" ফাইলটি আপনার কম্পিউটার থেকেও মুছে যাবে। নিশ্চিত?", "হ্যাঁ, মুছুন"))
@@ -607,7 +623,7 @@
     const now = performance.now();
     // বর্তমান ডাউনলোডের কার্ডটি পর্দার ঠিক মাঝখানে রাখা (ব্যবহারকারী নিজে স্ক্রল করলে থেমে যায়)
     if (follow) {
-      const curIt = items.find((i) => i.status === "downloading");
+      const curIt = focusItem();
       const box = curIt && boxes.get(curIt.id);
       if (box) {
         const r = box.getBoundingClientRect();
@@ -645,6 +661,16 @@
         const sec = Math.max(0, Math.round((s.total - rec) / s.disp));
         r.eta.textContent = "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে";
       } else r.eta.textContent = "";
+    }
+    for (const it of items) {
+      if (it.status !== "error") continue;
+      const rl = retryRefs.get(it.id);
+      if (!rl) continue;
+      if (settings.autoRetry === false) rl.textContent = "";
+      else if (it.retryAt) {
+        const sec = Math.max(0, Math.ceil((it.retryAt - Date.now()) / 1000));
+        rl.textContent = "↻ স্বয়ংক্রিয় পুনঃচেষ্টা " + bn(sec) + " সেকেন্ড পরে" + (it.tries ? " (এ পর্যন্ত " + bn(it.tries) + " বার চেষ্টা হয়েছে)" : "");
+      } else rl.textContent = "↻ বাকি ভিডিও শেষ হলে নিজে নিজে আবার চেষ্টা হবে" + (it.tries ? " (এ পর্যন্ত " + bn(it.tries) + " বার চেষ্টা হয়েছে)" : "");
     }
     if (total) {
       const p = Math.min(100, ((done + curSum) / total) * 100);
