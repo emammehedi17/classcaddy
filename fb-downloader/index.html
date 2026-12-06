@@ -96,6 +96,19 @@
     .col.right { position: static; }
     #list { max-height: none; }
   }
+  .conc { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .conc label { margin: 0; white-space: nowrap; }
+  .conc select { width: auto; min-width: 90px; padding: 6px 10px; }
+  .conc .hint { flex: 1 1 260px; margin: 0; }
+  .item.paused { border-color: #a15c00; }
+  .st.paused { color: #a15c00; border-color: #a15c00; }
+  .acts { flex-wrap: wrap; }
+  button.warn { color: var(--err); border-color: var(--err); }
+  .modal { position: fixed; inset: 0; background: rgba(10,16,40,.55); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal .box { background: #fff; border-radius: 16px; padding: 20px; max-width: 420px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+  .modal .box h3 { margin: 0 0 8px; color: var(--err); font-size: 18px; }
+  .modal .box p { margin: 0 0 16px; text-align: justify; font-weight: 500; }
+  .modal .mb { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; }
   .install { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
   a.btn { display: inline-block; padding: 10px 18px; border-radius: 11px; font-weight: 600; text-decoration: none; color: #fff; background: linear-gradient(120deg, var(--primary), var(--violet)); }
   a.btn.alt { background: #fff; color: #000; border: 1.5px solid var(--line); }
@@ -268,9 +281,20 @@
     <h2><span class="n">৩</span> ডাউনলোড কিউ</h2>
     <div class="note"><b>প্রতিবার "Save As" ডায়ালগ এলে:</b> ব্রাউজারের <b>Settings → Downloads</b> (brave://settings/downloads) থেকে "প্রতিবার কোথায় সেভ হবে জিজ্ঞাসা করুন" (Ask where to save each file before downloading) অপশনটি বন্ধ করুন এবং "Location" এ আপনার পছন্দের ফোল্ডার ঠিক করে দিন। এরপর সব ফাইল নিজে নিজে সেখানেই সেভ হবে।</div>
     <div class="tools">
+      <button class="sec" id="pauseAll">⏸ সব পজ করুন</button>
       <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
       <button class="sec" id="clear">সম্পন্ন / ব্যর্থ তালিকা মুছুন</button>
       <button class="danger" id="cancelAll">সব বাতিল</button>
+    </div>
+    <div class="conc">
+      <label for="conc">একসাথে ডাউনলোড</label>
+      <select id="conc">
+        <option value="1">১টি</option><option value="2">২টি</option><option value="3">৩টি</option>
+        <option value="4">৪টি</option><option value="5">৫টি</option><option value="6">৬টি</option>
+        <option value="7">৭টি</option><option value="8">৮টি</option><option value="9">৯টি</option>
+        <option value="10">১০টি</option>
+      </select>
+      <span class="hint">ফাইলের নাম আগেই ঠিক করা থাকে, তাই সিরিয়াল এলোমেলো হয় না। ফেসবুক প্রতি ফাইলে স্পিড কমিয়ে রাখলে একসাথে বেশি নামালে সুবিধা হতে পারে; তবে অতিরিক্ত দিলে সাময়িক ব্লকের ঝুঁকি থাকে।</span>
     </div>
     <div class="overall">
       <div class="row"><span id="stats">মোট ০ · সম্পন্ন ০</span><span id="pct">০%</span></div>
@@ -294,21 +318,44 @@
   <footer>Extension Created by <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">Emam Mehedi</a></footer>
 </div>
 
+<div class="modal" id="modal">
+  <div class="box">
+    <h3>⚠ নিশ্চিত করুন</h3>
+    <p id="mtxt"></p>
+    <div class="mb"><button class="sec" id="mno">না, ফিরে যান</button><button class="danger" id="myes">হ্যাঁ</button></div>
+  </div>
+</div>
+
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
   const STATUS = {
     queued: "অপেক্ষমাণ", resolving: "লিঙ্ক বিশ্লেষণ", ready: "প্রস্তুত, সিরিয়ালে অপেক্ষা",
-    downloading: "ডাউনলোড হচ্ছে", done: "সম্পন্ন", error: "ব্যর্থ", cancelled: "বাতিল"
+    downloading: "ডাউনলোড হচ্ছে", paused: "পজ করা", done: "সম্পন্ন", error: "ব্যর্থ", cancelled: "বাতিল"
   };
+  const LIVE = ["queued", "resolving", "ready", "downloading", "paused"];
   const BN = "০১২৩৪৫৬৭৮৯";
   const bn = (n) => String(n).replace(/\d/g, (d) => BN[d]);
   const MB = 1048576;
-  let connected = false, items = [], lastSig = "";
+  let connected = false, items = [], settings = { concurrency: 1, paused: false }, lastSig = "";
   const snap = new Map();   // id -> সর্বশেষ প্রগ্রেস স্ন্যাপশট (ইন্টারপোলেশনের জন্য)
   const refs = new Map();   // id -> লাইভ আপডেট হওয়া DOM এলিমেন্ট
 
   const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
+  const store = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const load = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+
+  // ---------- নিশ্চিতকরণ মডাল ----------
+  function askConfirm(msg, yes) {
+    return new Promise((res) => {
+      $("mtxt").textContent = msg;
+      $("myes").textContent = yes || "হ্যাঁ, নিশ্চিত";
+      $("modal").style.display = "flex";
+      const done = (v) => { $("modal").style.display = "none"; $("myes").onclick = $("mno").onclick = null; res(v); };
+      $("myes").onclick = () => done(true);
+      $("mno").onclick = () => done(false);
+    });
+  }
 
   window.addEventListener("message", (e) => {
     if (e.source !== window || !e.data || e.data.src !== "FBDL_EXT") return;
@@ -316,22 +363,26 @@
     if (e.data.type === "STATE") {
       setConn(true);
       items = e.data.items || [];
+      if (e.data.settings) {
+        settings = e.data.settings;
+        if (document.activeElement !== $("conc")) $("conc").value = String(settings.concurrency || 1);
+        $("pauseAll").textContent = settings.paused ? "▶ সব চালু করুন" : "⏸ সব পজ করুন";
+      }
       const now = performance.now();
       for (const it of items) {
-        if (it.status === "downloading") {
+        if (it.status === "downloading" || it.status === "paused") {
           const old = snap.get(it.id);
           const rcv = it.received || 0;
           const changed = !old || rcv !== old.received;   // শুধু আসল বাইট বদলালেই ভিত্তি-সময় নতুন হবে
           snap.set(it.id, {
             received: rcv, total: it.total || 0, speed: it.speed || 0,
             t: changed ? now : old.t,
-            shown: old ? old.shown : rcv,
+            shown: old ? Math.max(old.shown, rcv) : rcv,
             disp: old ? old.disp : (it.speed || 0),
             last: old ? old.last : now
           });
         } else snap.delete(it.id);
       }
-      // কাঠামো বদলালে তবেই পুরো তালিকা নতুন করে আঁকা হয়; প্রগ্রেস আলাদা মসৃণভাবে চলে
       const sig = items.map((i) => [i.id, i.status, i.name, i.title, i.error, i.chosen, i.pick && i.pick.ext].join("|")).join("~");
       if (sig !== lastSig) { lastSig = sig; render(); }
     }
@@ -393,16 +444,23 @@
     updatePreview();
   }
 
-  $("links").addEventListener("input", updateGo);
-  $("name").addEventListener("input", updateGo);
+  // রিফ্রেশ করলেও সেটিংস ফিরে আসে
+  $("name").value = load("fbdl_next_name") || "";
+  $("folder").value = load("fbdl_folder") || "FB-Videos";
+  $("links").value = load("fbdl_links") || "";
+  if (load("fbdl_fmt")) $("fmt").value = load("fbdl_fmt");
+  if (load("fbdl_q")) $("q").value = load("fbdl_q");
+  $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
+
+  $("links").addEventListener("input", () => { store("fbdl_links", $("links").value); updateGo(); });
+  $("name").addEventListener("input", () => { store("fbdl_next_name", $("name").value); updateGo(); });
+  $("folder").addEventListener("input", () => store("fbdl_folder", $("folder").value));
+  $("q").addEventListener("change", () => store("fbdl_q", $("q").value));
   $("fmt").addEventListener("change", () => {
+    store("fbdl_fmt", $("fmt").value);
     $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
   });
-
-  try {
-    const last = localStorage.getItem("fbdl_next_name"); if (last) $("name").value = last;
-    const f = localStorage.getItem("fbdl_folder"); if (f) $("folder").value = f;
-  } catch (e) {}
+  $("conc").addEventListener("change", () => send("SET_CONCURRENCY", { value: parseInt($("conc").value, 10) }));
 
   $("go").addEventListener("click", () => {
     const urls = parseLinks();
@@ -412,18 +470,26 @@
     const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
     const folder = $("folder").value.trim() || "FB-Videos";
     send("ENQUEUE", { entries, quality, folder });
-    try { localStorage.setItem("fbdl_folder", folder); } catch (e) {}
+    store("fbdl_folder", folder);
     if (base.trim()) {
       const next = makeNames(base, 1, urls.length)[0];
       $("name").value = next;
-      try { localStorage.setItem("fbdl_next_name", next); } catch (e) {}
+      store("fbdl_next_name", next);
     }
     $("links").value = "";
+    store("fbdl_links", "");
     updateGo();
   });
-  $("cancelAll").addEventListener("click", () => send("CANCEL_ALL"));
-  $("clear").addEventListener("click", () => send("CLEAR_FINISHED"));
+
+  $("pauseAll").addEventListener("click", () => send(settings.paused ? "RESUME_ALL" : "PAUSE_ALL"));
   $("retryFailed").addEventListener("click", () => send("RETRY_FAILED"));
+  $("clear").addEventListener("click", () => send("CLEAR_FINISHED"));
+  $("cancelAll").addEventListener("click", async () => {
+    const n = items.filter((i) => LIVE.includes(i.status)).length;
+    if (!n) return;
+    const ok = await askConfirm("আপনি কি নিশ্চিত? চলমান ও অপেক্ষমাণ মোট " + bn(n) + "টি ভিডিওর সব ডাউনলোড বাতিল হয়ে যাবে।", "হ্যাঁ, সব বাতিল করুন");
+    if (ok) send("CANCEL_ALL");
+  });
 
   function el(tag, cls, txt) {
     const e = document.createElement(tag);
@@ -431,21 +497,26 @@
     if (txt != null) e.textContent = txt;
     return e;
   }
+  function btn(label, cls, fn) {
+    const b = el("button", cls, label); b.onclick = fn; return b;
+  }
 
   function render() {
     const list = $("list");
+    const keepScroll = list.scrollTop;
     refs.clear();
     const c = (s) => items.filter((i) => i.status === s).length;
     const total = items.length;
     $("stats").textContent =
       "মোট " + bn(total) + " · সম্পন্ন " + bn(c("done")) +
-      " · চলমান " + bn(c("downloading")) + " · অপেক্ষমাণ " + bn(c("queued") + c("resolving") + c("ready")) +
+      " · চলমান " + bn(c("downloading") + c("paused")) + " · অপেক্ষমাণ " + bn(c("queued") + c("resolving") + c("ready")) +
       " · ব্যর্থ " + bn(c("error"));
 
     list.textContent = "";
     if (!total) { list.appendChild(el("div", "empty", "এখনো কোনো ভিডিও যোগ করা হয়নি।")); return; }
 
     items.forEach((it, idx) => {
+      const live = it.status === "downloading" || it.status === "paused";
       const box = el("div", "item " + it.status);
       box.appendChild(el("div", "no", bn(idx + 1)));
       const body = el("div", "body");
@@ -454,17 +525,14 @@
       const shown = it.name || it.title || "ভিডিও";
       top.appendChild(el("div", "name", shown + (it.pick ? "." + it.pick.ext : "")));
       const st = el("span", "st " + it.status);
-      st.appendChild(document.createTextNode(STATUS[it.status] + (it.status === "downloading" ? " " : "")));
+      st.appendChild(document.createTextNode(STATUS[it.status] + (live ? " " : "")));
       let r = null;
-      if (it.status === "downloading") {
-        r = { pct: el("b", "", bn("0.00") + "%") };
-        st.appendChild(r.pct);
-      }
+      if (live) { r = { pct: el("b", "", bn("0.00") + "%") }; st.appendChild(r.pct); }
       top.appendChild(st);
       body.appendChild(top);
       body.appendChild(el("div", "sub", it.url));
 
-      if (it.status === "downloading") {
+      if (live) {
         const bar = el("div", "bar"); const f = document.createElement("i");
         bar.appendChild(f); body.appendChild(bar);
         r.bar = f;
@@ -485,51 +553,61 @@
       if (it.error) body.appendChild(el("div", "errmsg", it.error));
 
       const acts = el("div", "acts");
-      if (["queued", "resolving", "ready", "downloading"].includes(it.status)) {
-        const b = el("button", "sec", "বাতিল"); b.onclick = () => send("CANCEL", { id: it.id }); acts.appendChild(b);
+      if (it.status === "downloading") acts.appendChild(btn("⏸ পজ", "sec", () => send("PAUSE", { id: it.id })));
+      if (it.status === "paused") acts.appendChild(btn("▶ চালু", "sec", () => send("RESUME", { id: it.id })));
+      if (LIVE.includes(it.status)) acts.appendChild(btn("বাতিল", "sec", () => send("CANCEL", { id: it.id })));
+      if (["error", "cancelled"].includes(it.status)) acts.appendChild(btn("আবার চেষ্টা", "sec", () => send("RETRY", { id: it.id })));
+      if (it.status === "done") {
+        acts.appendChild(btn("🗑 ফাইল মুছুন", "sec warn", async () => {
+          if (await askConfirm("\"" + shown + "\" ফাইলটি আপনার কম্পিউটার থেকেও মুছে যাবে। নিশ্চিত?", "হ্যাঁ, মুছুন"))
+            send("DELETE", { id: it.id, file: true });
+        }));
       }
-      if (["error", "cancelled"].includes(it.status)) {
-        const b = el("button", "sec", "আবার চেষ্টা"); b.onclick = () => send("RETRY", { id: it.id }); acts.appendChild(b);
-      }
-      if (acts.children.length) body.appendChild(acts);
+      acts.appendChild(btn(it.status === "done" ? "তালিকা থেকে সরান" : "মুছুন", "sec", async () => {
+        if (live && !(await askConfirm("চলমান ডাউনলোডটি বাতিল করে তালিকা থেকে সরানো হবে। নিশ্চিত?", "হ্যাঁ, মুছুন"))) return;
+        send("DELETE", { id: it.id });
+      }));
+      body.appendChild(acts);
 
       box.appendChild(body);
       list.appendChild(box);
     });
+    list.scrollTop = keepScroll;
   }
 
-  // প্রতি ফ্রেমে চলা মসৃণ প্রগ্রেস: সর্বশেষ বাইট + স্পিড দিয়ে মাঝের মান অনুমান করে দেখানো হয়
+  // প্রতি ফ্রেমে চলা মসৃণ প্রগ্রেস
   function tick() {
     const now = performance.now();
     const total = items.length;
-    let done = items.filter((i) => i.status === "done").length;
-    let curFrac = 0;
+    const done = items.filter((i) => i.status === "done").length;
+    let curSum = 0;
     for (const it of items) {
-      if (it.status !== "downloading") continue;
+      if (it.status !== "downloading" && it.status !== "paused") continue;
       const s = snap.get(it.id), r = refs.get(it.id);
       if (!s || !r) continue;
       const dtf = Math.min(0.1, Math.max(0, (now - (s.last || now)) / 1000));
       s.last = now;
-      // সর্বশেষ আসল বাইট থেকে স্পিড ধরে এগিয়ে থাকা লক্ষ্য (থেমে থাকলেও ৩ সেকেন্ড পর্যন্ত এগোবে)
+      const paused = it.status === "paused";
+      const sp = paused ? 0 : s.speed;
       const since = Math.min(3, (now - s.t) / 1000);
-      let target = s.received + s.speed * since;
+      let target = s.received + sp * since;
       if (s.total) target = Math.min(target, s.total * 0.9995);
-      if (target > s.shown) s.shown += (target - s.shown) * (1 - Math.exp(-dtf / 0.35)); // মসৃণ অনুসরণ
-      s.disp += (s.speed - s.disp) * (1 - Math.exp(-dtf / 0.5));
+      if (target > s.shown) s.shown += (target - s.shown) * (1 - Math.exp(-dtf / 0.35));
+      s.disp += (sp - s.disp) * (1 - Math.exp(-dtf / 0.5));
       const rec = s.shown;
       const frac = s.total ? rec / s.total : 0;
-      curFrac = frac;
+      curSum += frac;
       r.bar.style.width = (frac * 100).toFixed(3) + "%";
       r.pct.textContent = bn((frac * 100).toFixed(2)) + "%";
-      r.spd.textContent = "স্পিড: " + bn((s.disp / MB).toFixed(2)) + " MB/s";
+      r.spd.textContent = paused ? "পজ করা আছে" : "স্পিড: " + bn((s.disp / MB).toFixed(2)) + " MB/s";
       r.mb.textContent = bn((rec / MB).toFixed(2)) + (s.total ? " / " + bn((s.total / MB).toFixed(2)) : "") + " MB";
-      if (s.disp > 0 && s.total) {
+      if (!paused && s.disp > 0 && s.total) {
         const sec = Math.max(0, Math.round((s.total - rec) / s.disp));
         r.eta.textContent = "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে";
-      }
+      } else r.eta.textContent = "";
     }
     if (total) {
-      const p = Math.min(100, ((done + curFrac) / total) * 100);
+      const p = Math.min(100, ((done + curSum) / total) * 100);
       $("pct").textContent = bn(p.toFixed(1)) + "%";
       $("ofill").style.width = p.toFixed(3) + "%";
       $("obar").className = "bar" + (done === total ? " ok" : "");
