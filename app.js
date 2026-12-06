@@ -2922,49 +2922,43 @@ function updateMonthUI(monthId, monthData, weeksData) {
             ctx.fillStyle = bg;
             ctx.fillRect(0, 0, w, h);
 
-            // Top bar
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
-            ctx.fillRect(0, 0, w, 40);
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
-            ctx.fillRect(0, 40, w, 1);
+            // Compact top bar
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+            ctx.fillRect(0, 0, w, 24);
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+            ctx.fillRect(0, 24, w, 1);
 
-            ctx.font = '600 13px system-ui, -apple-system, sans-serif';
+            ctx.font = '700 9px system-ui, -apple-system, sans-serif';
             ctx.fillStyle = '#9ca3af';
             ctx.textAlign = 'left';
             ctx.textBaseline = 'middle';
-            ctx.fillText('STUDY TIMER', 16, 21);
+            ctx.fillText('TIMER', 10, 12);
 
-            // Status pill on right of header
-            const statusText = snap.isRunning ? '● RUNNING' : '❚❚ PAUSED';
-            ctx.font = '700 12px system-ui, -apple-system, sans-serif';
+            const statusText = snap.isRunning ? '● LIVE' : '❚❚ PAUSED';
+            ctx.font = '700 9px system-ui, -apple-system, sans-serif';
             ctx.fillStyle = snap.isRunning ? '#34d399' : '#fbbf24';
             ctx.textAlign = 'right';
-            ctx.fillText(statusText, w - 16, 21);
+            ctx.fillText(statusText, w - 10, 12);
 
             // Subject line
-            ctx.font = '600 17px system-ui, -apple-system, sans-serif';
+            ctx.font = '600 11px system-ui, -apple-system, sans-serif';
             ctx.fillStyle = '#cbd5e1';
             ctx.textAlign = 'center';
             let subj = snap.subject || 'Study Timer';
-            while (subj.length > 3 && ctx.measureText(subj).width > w - 36) {
+            while (subj.length > 3 && ctx.measureText(subj).width > w - 20) {
                 subj = subj.slice(0, -4).trimEnd() + '...';
             }
-            ctx.fillText(subj, w / 2, 74);
+            ctx.fillText(subj, w / 2, 44);
 
             // Main Session Timer
-            ctx.font = '800 54px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+            ctx.font = '800 34px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
             ctx.fillStyle = '#ffffff';
-            ctx.fillText(formatTimerHMS(snap.sessionSeconds), w / 2, 134);
+            ctx.fillText(formatTimerHMS(snap.sessionSeconds), w / 2, 82);
 
             // Day Total
-            ctx.font = '700 19px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+            ctx.font = '700 13px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
             ctx.fillStyle = '#34d399';
-            ctx.fillText(`Total ${formatTimerHMS(snap.totalSeconds)}`, w / 2, 186);
-
-            // Hint footer
-            ctx.font = '500 12px system-ui, -apple-system, sans-serif';
-            ctx.fillStyle = '#64748b';
-            ctx.fillText('Floating PiP — Use Play/Pause button below', w / 2, 226);
+            ctx.fillText(formatTimerHMS(snap.totalSeconds), w / 2, 116);
         }
 
         function setMiniTimerRunningState(shouldRun) {
@@ -3031,8 +3025,8 @@ function updateMonthUI(monthId, monthData, weeksData) {
             if (!canUseVideoPip()) return null;
             if (!miniPipCanvas) {
                 miniPipCanvas = document.createElement('canvas');
-                miniPipCanvas.width = 420;
-                miniPipCanvas.height = 250;
+                miniPipCanvas.width = 220;
+                miniPipCanvas.height = 140;
             }
             if (!miniPipVideo) {
                 miniPipVideo = document.createElement('video');
@@ -3155,20 +3149,20 @@ function updateMonthUI(monthId, monthData, weeksData) {
                     html,body{width:100%;height:100%;overflow:hidden;}
                     ${getSelfHostedPrintFontsCss()}
                     body{background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;font-family:'Inter','Kalpurush',system-ui,sans-serif;display:flex;flex-direction:column;}
-                    .titlebar{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:rgba(255,255,255,0.07);border-bottom:1px solid rgba(255,255,255,0.08);user-select:none;}
-                    .titlebar-label{font-size:0.65rem;font-weight:700;color:#9ca3af;letter-spacing:0.06em;text-transform:uppercase;}
-                    .titlebar-actions{display:flex;gap:6px;align-items:center;}
-                    .tbtn{width:20px;height:20px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:transform 0.12s ease,filter 0.12s ease;}
+                    .titlebar{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:rgba(255,255,255,0.07);border-bottom:1px solid rgba(255,255,255,0.08);user-select:none;}
+                    .titlebar-label{font-size:0.58rem;font-weight:700;color:#9ca3af;letter-spacing:0.06em;text-transform:uppercase;}
+                    .titlebar-actions{display:flex;gap:4px;align-items:center;}
+                    .tbtn{width:16px;height:16px;border-radius:50%;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:transform 0.12s ease,filter 0.12s ease;}
                     .tbtn:hover{transform:scale(1.08);filter:brightness(1.08);}
                     .tbtn-pin{background:rgba(251,191,36,0.9);color:#78350f;}
                     .tbtn-max{background:rgba(52,211,153,0.9);color:#065f46;}
                     .tbtn-close{background:rgba(239,68,68,0.9);color:#fff;}
-                    .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:10px 12px 12px;text-align:center;}
-                    #mini-timer-subject{font-size:0.75rem;color:#cbd5e1;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-                    #mini-timer-session{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:2.1rem;font-weight:800;letter-spacing:0.04em;line-height:1.1;}
-                    #mini-timer-total{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:0.85rem;color:#34d399;margin-top:4px;}
-                    .btns{display:flex;gap:10px;justify-content:center;margin-top:12px;}
-                    .play-btn,.stop-btn{width:38px;height:38px;border-radius:50%;border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.12s ease,filter 0.12s ease;}
+                    .body{flex:1;display:flex;flex-direction:column;justify-content:center;padding:6px 8px 8px;text-align:center;}
+                    #mini-timer-subject{font-size:0.6rem;color:#9ca3af;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+                    #mini-timer-session{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:1.45rem;font-weight:800;letter-spacing:0.04em;line-height:1.1;}
+                    #mini-timer-total{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:0.72rem;color:#34d399;margin-top:2px;}
+                    .btns{display:flex;gap:8px;justify-content:center;margin-top:7px;}
+                    .play-btn,.stop-btn{width:30px;height:30px;border-radius:50%;border:none;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.12s ease,filter 0.12s ease;}
                     .play-btn:hover,.stop-btn:hover{transform:scale(1.06);filter:brightness(1.08);}
                     .play-btn{background:#10b981;}
                     .stop-btn{background:#ef4444;}
@@ -3180,13 +3174,13 @@ function updateMonthUI(monthId, monthData, weeksData) {
                     <span class="titlebar-label">Timer</span>
                     <div class="titlebar-actions">
                         <button class="tbtn tbtn-pin" id="mini-timer-pin-btn" title="Dock inside page" aria-label="Dock inside page">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+                            <svg width="8" height="8" viewBox="0 0 24 24" fill="currentColor"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
                         </button>
                         <button class="tbtn tbtn-max" id="mini-timer-maximize-btn" title="Maximize" aria-label="Maximize">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
                         </button>
                         <button class="tbtn tbtn-close" id="mini-timer-close-btn" title="Close" aria-label="Close">
-                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                            <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
                     </div>
                 </div>
@@ -3196,11 +3190,11 @@ function updateMonthUI(monthId, monthData, weeksData) {
                     <div id="mini-timer-total">00:00:00</div>
                     <div class="btns">
                         <button class="play-btn" id="mini-timer-startpause-btn" data-running="false" title="Start / Pause" aria-label="Start or Pause">
-                            <svg class="icon-play" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
-                            <svg class="icon-pause" width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+                            <svg class="icon-play" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                            <svg class="icon-pause" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
                         </button>
                         <button class="stop-btn" id="mini-timer-end-btn" title="Reset Session" aria-label="Stop and Reset">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+                            <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
                         </button>
                     </div>
                 </div>`;
@@ -3310,8 +3304,8 @@ function updateMonthUI(monthId, monthData, weeksData) {
                             document.exitPictureInPicture().catch(() => {});
                         }
                         miniPipWindow = await pipHostWin.documentPictureInPicture.requestWindow({
-                            width: 240,
-                            height: 225,
+                            width: 170,
+                            height: 155,
                             disallowReturnToOpener: false,
                         });
 

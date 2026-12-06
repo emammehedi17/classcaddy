@@ -1,7 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArchiveCardButton, ThemeMode, UserProfile } from '../types';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { ArchiveCardButton, DriveConnectionConfig, ThemeMode, UserProfile } from '../types';
 import { db } from '../lib/firebase';
 import { doc, getDoc, setDoc, deleteDoc, onSnapshot } from 'firebase/firestore';
+import {
+  clearDriveTokenInMemory,
+  connectDriveAccount,
+  copyDriveFile,
+  deleteDriveFile,
+  ensureDriveAccessToken,
+  ensureDriveFolderForPath,
+  ensureDriveRootFolder,
+  extractDriveIdFromUrl,
+  getDriveDownloadUrl,
+  getDrivePreviewUrl,
+  initDriveAuthListener,
+  isDriveTokenActive,
+  loadLocalDriveConfig,
+  moveDriveItem,
+  renameDriveItem,
+  replaceDriveFileContent,
+  saveDriveConfigToCloud,
+  subscribeDriveConfig,
+  syncDriveFilePermissions,
+  trySilentDriveToken,
+  uploadFileToDrive,
+} from '../lib/googleDrive';
+import { DriveUploadModal } from './DriveUploadModal';
+import { DriveSettingsAndAccessModal } from './DriveSettingsAndAccessModal';
+import { FirebaseToDriveModal, collectLegacyFirebaseItems } from './FirebaseToDriveModal';
+import { MoveCardModal } from './MoveCardModal';
+import { SecuredAccessModal } from './SecuredAccessModal';
+import { DriveConfirmDialogState, DriveConfirmModal } from './DriveConfirmModal';
 import {
   GraduationCap,
   BookOpen,
@@ -40,6 +69,8 @@ import {
   FolderOpen,
   Cloud,
   CloudCheck,
+  CloudUpload,
+  Database,
   RefreshCw,
   LayoutGrid,
   Monitor,
@@ -49,6 +80,10 @@ import {
   Download,
   Image as ImageIcon,
   Loader2,
+  FolderInput,
+  Users,
+  Shield,
+  HardDrive,
 } from 'lucide-react';
 import { Windows11Explorer } from './Windows11Explorer';
 
@@ -1460,6 +1495,133 @@ const updateCardsAtPath = (
   });
 };
 
+// Helper: Remove a card by ID at a specific folder path
+const removeCardAtPath = (
+  rootCards: ArchiveCardButton[],
+  folderPath: string[],
+  cardId: string
+): ArchiveCardButton[] => {
+  const list = getCardsAtPath(rootCards, folderPath);
+  return updateCardsAtPath(
+    rootCards,
+    folderPath,
+    list.filter((c) => c.id !== cardId)
+  );
+};
+
+// Helper: Insert/append a card at a specific folder path
+const insertCardAtPath = (
+  rootCards: ArchiveCardButton[],
+  folderPath: string[],
+  card: ArchiveCardButton
+): ArchiveCardButton[] => {
+  const list = getCardsAtPath(rootCards, folderPath);
+  return updateCardsAtPath(rootCards, folderPath, [...list, card]);
+};
+
+// Helper: Apply Drive folder IDs onto matching folder nodes in tree
+const applyDriveFolderIdsToTree = (
+  nodes: ArchiveCardButton[],
+  folderIdsMap: Record<string, string>
+): ArchiveCardButton[] => {
+  if (!folderIdsMap || Object.keys(folderIdsMap).length === 0) return nodes;
+  return nodes.map((n) => ({
+    ...n,
+    driveFolderId: folderIdsMap[n.id] || n.driveFolderId,
+    children: n.children ? applyDriveFolderIdsToTree(n.children, folderIdsMap) : n.children,
+  }));
+};
+
+// Helper: Check if a card or any of its parent folders is marked as Secured
+const isCardOrPathSecured = (
+  card: ArchiveCardButton | null | undefined,
+  folderPath: string[],
+  root: ArchiveCardButton[]
+): boolean => {
+  if (card?.isSecured) return true;
+  let list = root;
+  for (const id of folderPath) {
+    const folder = list.find((c) => c.id === id);
+    if (folder?.isSecured) return true;
+    list = folder?.children || [];
+  }
+  return false;
+};
+
+// Helper: Collect effective approved emails for a card + its ancestor folders
+const getEffectiveAllowedEmails = (
+  card: ArchiveCardButton | null | undefined,
+  folderPath: string[],
+  root: ArchiveCardButton[],
+  globalApproved: string[]
+): string[] => {
+  const emails = new Set<string>(
+    (globalApproved || []).map((e) => e.trim().toLowerCase()).filter(Boolean)
+  );
+  let list = root;
+  for (const id of folderPath) {
+    const folder = list.find((c) => c.id === id);
+    if (folder?.allowedEmails) {
+      folder.allowedEmails.forEach((e) => emails.add(e.trim().toLowerCase()));
+    }
+    list = folder?.children || [];
+  }
+  if (card?.allowedEmails) {
+    card.allowedEmails.forEach((e) => emails.add(e.trim().toLowerCase()));
+  }
+  return Array.from(emails);
+};
+
+// Helper: Check whether the current visitor/admin can open a card
+const isUserAuthorizedForCard = (
+  card: ArchiveCardButton,
+  folderPath: string[],
+  root: ArchiveCardButton[],
+  userEmail: string | undefined,
+  isDevMode: boolean,
+  driveConfig: DriveConnectionConfig | null
+): boolean => {
+  if (!isCardOrPathSecured(card, folderPath, root)) return true;
+  if (isDevMode) return true;
+  const email = (userEmail || '').trim().toLowerCase();
+  if (!email) return false;
+  if (email === 'emammehedi17@gmail.com') return true;
+  if (driveConfig?.driveEmail && email === driveConfig.driveEmail.toLowerCase()) return true;
+  const allowed = getEffectiveAllowedEmails(card, folderPath, root, driveConfig?.approvedEmails || []);
+  return allowed.includes(email);
+};
+
+// Helper: Collect all Drive file IDs within a card/folder subtree
+const collectDriveIdsInSubtree = (
+  card: ArchiveCardButton,
+  inheritedSecured = false
+): { driveFileId: string; isSecured: boolean; allowedEmails: string[] }[] => {
+  const effectiveSecured = Boolean(card.isSecured || inheritedSecured);
+  const items: { driveFileId: string; isSecured: boolean; allowedEmails: string[] }[] = [];
+  if (card.driveFileId) {
+    items.push({
+      driveFileId: card.driveFileId,
+      isSecured: effectiveSecured,
+      allowedEmails: card.allowedEmails || [],
+    });
+  }
+  if (card.children && card.children.length > 0) {
+    for (const child of card.children) {
+      items.push(...collectDriveIdsInSubtree(child, effectiveSecured));
+    }
+  }
+  return items;
+};
+
+// Helper: Inject view-only anti-copy CSS/JS into inline HTML for non-admin approved viewers
+const wrapHtmlViewOnly = (rawHtml: string): string => {
+  const guard = `<style>html,body,*{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important;}@media print{body{display:none!important;}}</style><script>(function(){document.addEventListener('contextmenu',function(e){e.preventDefault();});document.addEventListener('copy',function(e){e.preventDefault();});document.addEventListener('cut',function(e){e.preventDefault();});document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&['c','s','p','u','a'].includes((e.key||'').toLowerCase())){e.preventDefault();}});})();</script>`;
+  if (/<head[^>]*>/i.test(rawHtml)) {
+    return rawHtml.replace(/<head[^>]*>/i, (m) => `${m}${guard}`);
+  }
+  return `${guard}${rawHtml}`;
+};
+
 // Helper: Convert title, filename, or slug to a clean URL-friendly slug
 export const sanitizeSlug = (text: string): string => {
   if (!text) return '';
@@ -2058,11 +2220,68 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
 
   const isSuperAdmin = user?.email === 'emammehedi17@gmail.com';
 
+  // Google Drive Connection, Approved Gmails, Upload, Migration, Move, Secured Gate, Confirm Dialogs
+  const [driveConfig, setDriveConfig] = useState<DriveConnectionConfig | null>(() =>
+    loadLocalDriveConfig()
+  );
+  const driveConfigRef = useRef<DriveConnectionConfig | null>(driveConfig);
+  useEffect(() => {
+    driveConfigRef.current = driveConfig;
+  }, [driveConfig]);
+
+  const [hasDriveToken, setHasDriveToken] = useState<boolean>(() =>
+    isDriveTokenActive(driveConfig?.driveEmail)
+  );
+  const [showDriveUploadModal, setShowDriveUploadModal] = useState(false);
+  const [driveSettingsTab, setDriveSettingsTab] = useState<'drive' | 'access' | null>(null);
+  const [showMigrationModal, setShowMigrationModal] = useState(false);
+  const [movingCard, setMovingCard] = useState<ArchiveCardButton | null>(null);
+  const [isMovingCard, setIsMovingCard] = useState(false);
+  const [securedGate, setSecuredGate] = useState<{
+    card: ArchiveCardButton;
+    folderPath: string[];
+  } | null>(null);
+  const [confirmDialog, setConfirmDialog] = useState<DriveConfirmDialogState | null>(null);
+  const [isConfirmBusy, setIsConfirmBusy] = useState(false);
+
+  const legacyFirebaseItems = useMemo(() => collectLegacyFirebaseItems(rootCards), [rootCards]);
+
+  // Subscribe to persistent Drive connection & Approved Gmails config in Firestore
+  useEffect(() => {
+    const unsubConfig = subscribeDriveConfig((cfg) => {
+      setDriveConfig(cfg);
+      setHasDriveToken(isDriveTokenActive(cfg?.driveEmail));
+    });
+    const unsubAuth = initDriveAuthListener((active) => {
+      setHasDriveToken(active && isDriveTokenActive(driveConfigRef.current?.driveEmail));
+    });
+    return () => {
+      unsubConfig();
+      unsubAuth();
+    };
+  }, []);
+
+  // Silently refresh Drive OAuth token in background when Admin mode is active so Admin doesn't have to re-login repeatedly
+  useEffect(() => {
+    if (!isDeveloperMode || !driveConfig?.driveEmail) return;
+    if (isDriveTokenActive(driveConfig.driveEmail)) {
+      setHasDriveToken(true);
+      return;
+    }
+    let cancelled = false;
+    trySilentDriveToken(driveConfig.driveEmail).then((tok) => {
+      if (!cancelled && tok) {
+        setHasDriveToken(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isDeveloperMode, driveConfig?.driveEmail]);
+
   const handleOpenDeveloperAuth = () => {
     setShowAuthModal(true);
   };
-
-
 
   // Independent Full-Window File State (Opens file directly as an independent window, not in a modal!)
   const [independentWindowCard, setIndependentWindowCard] = useState<ArchiveCardButton | null>(null);
@@ -2165,24 +2384,97 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
 
   // Synchronize Sub Folder Navigation with Browser History (Hardware & Browser Back Button navigation)
   useEffect(() => {
+    const openAuthorizedTarget = (targetCard: ArchiveCardButton, resolvedPath: string[]) => {
+      const authorized = isUserAuthorizedForCard(
+        targetCard,
+        resolvedPath,
+        rootCardsRef.current,
+        user?.email,
+        isDeveloperMode,
+        driveConfigRef.current
+      );
+      if (!authorized) {
+        setIndependentWindowCard(null);
+        setSecuredGate({ card: targetCard, folderPath: resolvedPath });
+        return;
+      }
+
+      const isSecuredItem = isCardOrPathSecured(targetCard, resolvedPath, rootCardsRef.current);
+      const isViewOnlyUser =
+        isSecuredItem &&
+        !isDeveloperMode &&
+        !isSuperAdmin &&
+        !(
+          driveConfigRef.current?.driveEmail &&
+          user?.email?.toLowerCase() === driveConfigRef.current.driveEmail.toLowerCase()
+        );
+
+      if (targetCard.targetType !== 'folder') {
+        if (isHtmlCard(targetCard) && !isViewOnlyUser) {
+          if (targetCard.driveFileId && !isSecuredItem) {
+            fetch(`/api/drive/public-file/${encodeURIComponent(targetCard.driveFileId)}`)
+              .then((r) => (r.ok ? r.text() : ''))
+              .then((html) => {
+                if (html) {
+                  openHtmlDirectlyInWindow(window, html, targetCard.title, window.location.href);
+                } else {
+                  setIndependentWindowCard(targetCard);
+                  setIndependentFolderPath(resolvedPath);
+                }
+              })
+              .catch(() => {
+                setIndependentWindowCard(targetCard);
+                setIndependentFolderPath(resolvedPath);
+              });
+            return;
+          }
+          const raw = targetCard.htmlContent || targetCard.fileData;
+          if (raw) {
+            openHtmlDirectlyInWindow(window, raw, targetCard.title, window.location.href);
+          } else if (!targetCard.driveFileId) {
+            loadFileFromCloud(targetCard).then((data) => {
+              if (data) openHtmlDirectlyInWindow(window, data, targetCard.title, window.location.href);
+            });
+          } else {
+            setIndependentWindowCard(targetCard);
+            setIndependentFolderPath(resolvedPath);
+          }
+          return;
+        }
+        setIndependentWindowCard(targetCard);
+        setIndependentFolderPath(resolvedPath);
+        return;
+      }
+
+      setIndependentWindowCard(null);
+      setFolderPath(resolvedPath);
+    };
+
     const handlePopState = (e: PopStateEvent) => {
       if (e.state && Array.isArray(e.state.folderPath)) {
         if (e.state.cardId) {
           const found = findCardDeep(rootCardsRef.current, e.state.cardId);
           if (found && found.targetType !== 'folder') {
-            if (isHtmlCard(found)) {
-              const raw = found.htmlContent || found.fileData;
-              if (raw) {
-                openHtmlDirectlyInWindow(window, raw, found.title, window.location.href);
-              } else {
-                loadFileFromCloud(found).then((data) => {
-                  if (data) openHtmlDirectlyInWindow(window, data, found.title, window.location.href);
-                });
-              }
-              return;
-            }
-            setIndependentWindowCard(found);
-            setIndependentFolderPath(e.state.folderPath);
+            openAuthorizedTarget(found, e.state.folderPath);
+            return;
+          }
+        }
+        if (e.state.folderPath.length > 0) {
+          const lastId = e.state.folderPath[e.state.folderPath.length - 1];
+          const folderCard = findCardDeep(rootCardsRef.current, lastId);
+          if (
+            folderCard &&
+            !isUserAuthorizedForCard(
+              folderCard,
+              e.state.folderPath.slice(0, -1),
+              rootCardsRef.current,
+              user?.email,
+              isDeveloperMode,
+              driveConfigRef.current
+            )
+          ) {
+            setIndependentWindowCard(null);
+            setSecuredGate({ card: folderCard, folderPath: e.state.folderPath.slice(0, -1) });
             return;
           }
         }
@@ -2220,20 +2512,8 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
               }
             }
           }
-          if (targetCard && targetCard.targetType !== 'folder') {
-            if (isHtmlCard(targetCard)) {
-              const raw = targetCard.htmlContent || targetCard.fileData;
-              if (raw) {
-                openHtmlDirectlyInWindow(window, raw, targetCard.title, window.location.href);
-              } else {
-                loadFileFromCloud(targetCard).then((data) => {
-                  if (data) openHtmlDirectlyInWindow(window, data, targetCard!.title, window.location.href);
-                });
-              }
-              return;
-            }
-            setIndependentWindowCard(targetCard);
-            setIndependentFolderPath(resolved);
+          if (targetCard) {
+            openAuthorizedTarget(targetCard, targetCard.targetType === 'folder' ? resolved.slice(0, -1) : resolved);
             return;
           }
           setIndependentWindowCard(null);
@@ -2247,10 +2527,29 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, []);
+  }, [user?.email, isDeveloperMode, isSuperAdmin]);
 
   // Helper to navigate to a subfolder while recording history and updating URL path
   const navigateToFolder = (newPath: string[]) => {
+    if (newPath.length > 0) {
+      const targetId = newPath[newPath.length - 1];
+      const targetFolder = findCardDeep(rootCardsRef.current, targetId);
+      const parentPath = newPath.slice(0, -1);
+      if (
+        targetFolder &&
+        !isUserAuthorizedForCard(
+          targetFolder,
+          parentPath,
+          rootCardsRef.current,
+          user?.email,
+          isDeveloperMode,
+          driveConfigRef.current
+        )
+      ) {
+        setSecuredGate({ card: targetFolder, folderPath: parentPath });
+        return;
+      }
+    }
     setFolderPath(newPath);
     const newUrl = getFolderPathUrl(newPath, rootCardsRef.current);
     window.history.pushState({ folderPath: newPath }, '', newUrl);
@@ -2309,6 +2608,9 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
   const [formFileName, setFormFileName] = useState('');
   const [formFileType, setFormFileType] = useState('');
   const [formFileData, setFormFileData] = useState('');
+  const [formSelectedFiles, setFormSelectedFiles] = useState<File[]>([]);
+  const [formIsSecured, setFormIsSecured] = useState(false);
+  const [formAllowedEmailsText, setFormAllowedEmailsText] = useState('');
   const [formOpenInNewTab, setFormOpenInNewTab] = useState(true);
   const [formIcon, setFormIcon] = useState<ArchiveCardButton['iconName']>('Briefcase');
   const [formTheme, setFormTheme] = useState<ArchiveCardButton['colorTheme']>('emerald');
@@ -2400,12 +2702,55 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     if (matchedItem) {
       hasResolvedInitialDeepLinkRef.current = true;
       setHighlightedCardId(matchedItem.id);
+
+      // Security check on deep link (checks item AND all parent folders along resolvedPath)
+      const authorized = isUserAuthorizedForCard(
+        matchedItem,
+        resolvedPath,
+        rootCards,
+        user?.email,
+        isDeveloperMode,
+        driveConfigRef.current
+      );
+      if (!authorized) {
+        setIsOpeningDirectHtml(false);
+        setSecuredGate({ card: matchedItem, folderPath: resolvedPath });
+        return;
+      }
+
       if (matchedItem.targetType !== 'folder') {
-        // If the shared link is of a .html or .htm file, open it directly without the modal!
-        if (isHtmlCard(matchedItem)) {
+        const isSecuredItem = isCardOrPathSecured(matchedItem, resolvedPath, rootCards);
+        const isViewOnlyUser =
+          isSecuredItem &&
+          !isDeveloperMode &&
+          !isSuperAdmin &&
+          !(driveConfigRef.current?.driveEmail && user?.email?.toLowerCase() === driveConfigRef.current.driveEmail.toLowerCase());
+
+        // If the shared link is of a .html or .htm file (and not restricted view-only), open directly
+        if (isHtmlCard(matchedItem) && !isViewOnlyUser) {
           setIsOpeningDirectHtml(true);
           if (resolvedPath.length > 0) {
             setFolderPath(resolvedPath);
+          }
+
+          if (matchedItem.driveFileId && !isSecuredItem) {
+            fetch(`/api/drive/public-file/${encodeURIComponent(matchedItem.driveFileId)}`)
+              .then((r) => (r.ok ? r.text() : ''))
+              .then((html) => {
+                if (html) {
+                  openHtmlDirectlyInWindow(window, html, matchedItem!.title, window.location.href);
+                } else {
+                  setIsOpeningDirectHtml(false);
+                  setIndependentWindowCard(matchedItem);
+                  setIndependentFolderPath(resolvedPath);
+                }
+              })
+              .catch(() => {
+                setIsOpeningDirectHtml(false);
+                setIndependentWindowCard(matchedItem);
+                setIndependentFolderPath(resolvedPath);
+              });
+            return;
           }
 
           // Static URL HTML card (e.g. poem-aghmid.html)
@@ -2449,13 +2794,13 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
           return;
         }
 
-        // Non-HTML files (PDF, image, etc.): open in the viewer window
+        // Non-HTML files or View-Only Secured files: open in the viewer window
         setIsOpeningDirectHtml(false);
         setIndependentWindowCard(matchedItem);
         setIndependentFolderPath(resolvedPath);
 
-        // Fetch file payload if not yet loaded in memory
-        if (!matchedItem.fileData && !matchedItem.htmlContent && (matchedItem.hasFileData || matchedItem.targetType === 'file' || matchedItem.targetType === 'html')) {
+        // Fetch legacy file payload if not yet loaded in memory and not stored on Drive
+        if (!matchedItem.driveFileId && !matchedItem.fileData && !matchedItem.htmlContent && (matchedItem.hasFileData || matchedItem.targetType === 'file' || matchedItem.targetType === 'html')) {
           loadFileFromCloud(matchedItem).then((data) => {
             if (data) {
               setIndependentWindowCard((prev) => (prev && prev.id === matchedItem?.id ? { ...prev, fileData: data } : prev));
@@ -2487,10 +2832,11 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     }
   }, [rootCards, syncStatus]);
 
-  // Automatically load file payload whenever an independent window file is opened
+  // Automatically load legacy Firebase file payload whenever an independent window file is opened
   useEffect(() => {
     if (
       independentWindowCard &&
+      !independentWindowCard.driveFileId &&
       !independentWindowCard.fileData &&
       !independentWindowCard.htmlContent &&
       (independentWindowCard.hasFileData || independentWindowCard.targetType === 'file' || independentWindowCard.targetType === 'html')
@@ -2550,45 +2896,33 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     }
   };
 
-  // Save current view list to nested tree, local storage, and real-time Firestore cloud database
-  const saveCurrentCards = async (newCurrentList: ArchiveCardButton[]) => {
-    // Always use active ref states to ensure deletions never reference a stale closure
-    const currentRoot = rootCardsRef.current;
-    const currentPath = folderPathRef.current;
-    const updatedRoot = updateCardsAtPath(currentRoot, currentPath, newCurrentList);
-    
+  // Persist a full root tree directly to local cache & Firestore (1 single write)
+  const saveRootTree = async (updatedRoot: ArchiveCardButton[]) => {
     rootCardsRef.current = updatedRoot;
     setRootCards(updatedRoot);
 
-    // Sanitize tree for storage: strips heavy binary file payloads from global_tree index
-    // so global_tree saves in under 100ms and never hits Firestore 1MB or localStorage 5MB limit!
     const cleanTree = sanitizeTreeForTreeStorage(updatedRoot);
     const serialized = JSON.stringify(cleanTree);
-    
-    // Save clean tree to local cache immediately
+
     try {
       localStorage.setItem(STORAGE_KEY, serialized);
     } catch (lsErr) {
       console.warn('Local storage size warning:', lsErr);
     }
 
-    // Universal cross-device persistence via Firestore
     try {
       isSelfSavingRef.current = true;
       setSyncStatus('syncing');
 
       const docRef = doc(db, 'archive_settings', FIRESTORE_DOC_PATH);
       await withTimeout(
-        setDoc(
-          docRef,
-          {
-            cards: serialized,
-            isChunked: false,
-            totalChunks: 0,
-            updatedAt: new Date().toISOString(),
-            updatedBy: 'developer-admin',
-          }
-        ),
+        setDoc(docRef, {
+          cards: serialized,
+          isChunked: false,
+          totalChunks: 0,
+          updatedAt: new Date().toISOString(),
+          updatedBy: 'developer-admin',
+        }),
         6000,
         'Cloud sync timed out'
       );
@@ -2598,10 +2932,313 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
       console.warn('Firestore cloud sync notice (saved locally):', cloudErr?.message || cloudErr);
       setSyncStatus('synced');
     } finally {
-      // Re-enable snapshot listener after cloud write propagates
       setTimeout(() => {
         isSelfSavingRef.current = false;
       }, 1000);
+    }
+  };
+
+  // Save current view list to nested tree, local storage, and real-time Firestore cloud database
+  const saveCurrentCards = async (newCurrentList: ArchiveCardButton[]) => {
+    const currentRoot = rootCardsRef.current;
+    const currentPath = folderPathRef.current;
+    const updatedRoot = updateCardsAtPath(currentRoot, currentPath, newCurrentList);
+    await saveRootTree(updatedRoot);
+  };
+
+  // =========================================================================
+  // GOOGLE DRIVE & SECURED ACCESS ADMIN HANDLERS
+  // =========================================================================
+  const handleConnectDrive = async (forceSelect = false): Promise<DriveConnectionConfig | null> => {
+    const connected = await connectDriveAccount({
+      forceAccountSelect: forceSelect,
+      loginHint: !forceSelect ? driveConfigRef.current?.driveEmail : undefined,
+    });
+    const rootFolderId = await ensureDriveRootFolder(
+      connected.accessToken,
+      connected.email === driveConfigRef.current?.driveEmail
+        ? driveConfigRef.current?.driveRootFolderId
+        : undefined
+    );
+    const nextConfig: DriveConnectionConfig = {
+      driveEmail: connected.email,
+      driveName: connected.name,
+      drivePhotoUrl: connected.photoUrl || '',
+      driveRootFolderId: rootFolderId,
+      connectedAt: driveConfigRef.current?.connectedAt || new Date().toISOString(),
+      approvedEmails: driveConfigRef.current?.approvedEmails || [],
+    };
+    await saveDriveConfigToCloud(nextConfig);
+    setDriveConfig(nextConfig);
+    setHasDriveToken(true);
+    return nextConfig;
+  };
+
+  const handleReconnectDriveToken = async () => {
+    if (!driveConfigRef.current?.driveEmail) {
+      await handleConnectDrive(true);
+      return;
+    }
+    await ensureDriveAccessToken(driveConfigRef.current.driveEmail, true);
+    setHasDriveToken(true);
+  };
+
+  const handleRemoveDriveAccount = async () => {
+    setConfirmDialog({
+      title: 'Disconnect Google Drive Account?',
+      message: `Remove "${driveConfigRef.current?.driveEmail}" from Archives? Existing files already uploaded to Drive will stay in your Drive, and you can connect another Gmail anytime.`,
+      confirmLabel: 'Remove Drive Gmail',
+      variant: 'danger',
+      onConfirm: async () => {
+        setIsConfirmBusy(true);
+        try {
+          clearDriveTokenInMemory();
+          setHasDriveToken(false);
+          const nextConfig: DriveConnectionConfig = {
+            driveEmail: '',
+            driveName: '',
+            drivePhotoUrl: '',
+            driveRootFolderId: '',
+            connectedAt: '',
+            approvedEmails: driveConfigRef.current?.approvedEmails || [],
+          };
+          await saveDriveConfigToCloud(nextConfig);
+          setDriveConfig(nextConfig);
+          setConfirmDialog(null);
+        } finally {
+          setIsConfirmBusy(false);
+        }
+      },
+    });
+  };
+
+  const handleSyncAllSecuredDrivePermissions = async (emailsList?: string[]) => {
+    const cfg = driveConfigRef.current;
+    if (!cfg?.driveEmail) return;
+    const targets = collectDriveIdsInSubtree({
+      id: 'root',
+      title: 'root',
+      subtitle: '',
+      targetType: 'folder',
+      children: rootCardsRef.current,
+    }).filter((item) => item.isSecured);
+
+    if (targets.length === 0) return;
+
+    const accessToken = await ensureDriveAccessToken(cfg.driveEmail, true);
+    const baseEmails = emailsList || cfg.approvedEmails || [];
+    for (const item of targets) {
+      const merged = Array.from(new Set([...baseEmails, ...item.allowedEmails]));
+      await syncDriveFilePermissions(item.driveFileId, true, merged, accessToken);
+    }
+  };
+
+  const handleUpdateApprovedEmails = async (emails: string[], syncNow: boolean) => {
+    const cfg = driveConfigRef.current;
+    const nextConfig: DriveConnectionConfig = {
+      driveEmail: cfg?.driveEmail || '',
+      driveName: cfg?.driveName || '',
+      drivePhotoUrl: cfg?.drivePhotoUrl || '',
+      driveRootFolderId: cfg?.driveRootFolderId || '',
+      connectedAt: cfg?.connectedAt || '',
+      approvedEmails: emails,
+    };
+    await saveDriveConfigToCloud(nextConfig);
+    setDriveConfig(nextConfig);
+    if (syncNow && nextConfig.driveEmail && isDriveTokenActive(nextConfig.driveEmail)) {
+      await handleSyncAllSecuredDrivePermissions(emails);
+    }
+  };
+
+  // Quick toggle Secured status on any button (folder, file, html, url)
+  const handleToggleCardSecured = (card: ArchiveCardButton) => {
+    const nextSecured = !Boolean(card.isSecured);
+    const affectedDriveItems = collectDriveIdsInSubtree(card, nextSecured);
+
+    const executeToggle = async () => {
+      const updatedCurrent = currentCards.map((c) =>
+        c.id === card.id
+          ? {
+              ...c,
+              isSecured: nextSecured,
+              badgeText:
+                nextSecured && (!c.badgeText || c.badgeText === 'Drive File')
+                  ? 'Secured'
+                  : !nextSecured && c.badgeText === 'Secured'
+                  ? c.driveFileId
+                    ? 'Drive File'
+                    : ''
+                  : c.badgeText,
+            }
+          : c
+      );
+
+      if (affectedDriveItems.length > 0 && driveConfigRef.current?.driveEmail) {
+        const accessToken = await ensureDriveAccessToken(driveConfigRef.current.driveEmail, true);
+        const globalEmails = driveConfigRef.current.approvedEmails || [];
+        for (const item of affectedDriveItems) {
+          const effective = Array.from(new Set([...globalEmails, ...item.allowedEmails]));
+          await syncDriveFilePermissions(item.driveFileId, item.isSecured, effective, accessToken);
+        }
+      }
+
+      await saveCurrentCards(updatedCurrent);
+      setShareToast({
+        message: nextSecured
+          ? `"${card.title}" is now Secured (View-Only for approved Gmails).`
+          : `"${card.title}" is now Public.`,
+        url: getCardShareableUrl(card, folderPathRef.current, rootCardsRef.current),
+      });
+      setTimeout(() => setShareToast(null), 3500);
+    };
+
+    if (affectedDriveItems.length > 0 && driveConfigRef.current?.driveEmail) {
+      setConfirmDialog({
+        title: nextSecured ? `Make "${card.title}" Secured?` : `Make "${card.title}" Public?`,
+        message: nextSecured
+          ? `This will restrict ${affectedDriveItems.length} Google Drive file(s) to View-Only access for your approved Gmails list (download & copy disabled).`
+          : `This will allow anyone to view and download ${affectedDriveItems.length} Google Drive file(s) in this item.`,
+        confirmLabel: nextSecured ? 'Enable Secured Mode' : 'Make Public',
+        variant: nextSecured ? 'primary' : 'warning',
+        onConfirm: async () => {
+          setIsConfirmBusy(true);
+          try {
+            await executeToggle();
+            setConfirmDialog(null);
+          } catch (err: any) {
+            setShareToast({ message: err?.message || 'Could not update Drive permissions.', url: '' });
+          } finally {
+            setIsConfirmBusy(false);
+          }
+        },
+      });
+    } else {
+      void executeToggle();
+    }
+  };
+
+  // Copy card (duplicates Drive file in Google Drive when driveFileId exists)
+  const handleCopyCardAction = async (card: ArchiveCardButton, targetFolderPath?: string[]) => {
+    const destPath = targetFolderPath || folderPathRef.current;
+    try {
+      let cloned: ArchiveCardButton = {
+        ...structuredClone(card),
+        id: `card-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        title: `${card.title} (Copy)`,
+        createdAt: Date.now(),
+      };
+
+      let updatedTree = rootCardsRef.current;
+
+      if (card.driveFileId && driveConfigRef.current?.driveEmail) {
+        const accessToken = await ensureDriveAccessToken(driveConfigRef.current.driveEmail, true);
+        const rootFolderId = await ensureDriveRootFolder(
+          accessToken,
+          driveConfigRef.current.driveRootFolderId
+        );
+        const { targetFolderId, newFolderIds } = await ensureDriveFolderForPath(
+          destPath,
+          updatedTree,
+          rootFolderId,
+          accessToken
+        );
+        updatedTree = applyDriveFolderIdsToTree(updatedTree, newFolderIds);
+
+        const effectiveSecured = isCardOrPathSecured(card, destPath, updatedTree);
+        const effectiveEmails = getEffectiveAllowedEmails(
+          card,
+          destPath,
+          updatedTree,
+          driveConfigRef.current.approvedEmails || []
+        );
+        const copiedDrive = await copyDriveFile(
+          card.driveFileId,
+          card.fileName ? `Copy of ${card.fileName}` : `${card.title} (Copy)`,
+          targetFolderId,
+          effectiveSecured,
+          effectiveEmails,
+          accessToken
+        );
+
+        cloned = {
+          ...cloned,
+          driveFileId: copiedDrive.driveFileId,
+          driveFolderId: targetFolderId,
+          driveMimeType: copiedDrive.driveMimeType,
+          driveWebViewLink: copiedDrive.driveWebViewLink,
+          driveEmbedUrl: copiedDrive.driveEmbedUrl,
+          fileSize: copiedDrive.fileSize ?? cloned.fileSize,
+          storageProvider: 'gdrive',
+        };
+      }
+
+      updatedTree = insertCardAtPath(updatedTree, destPath, cloned);
+      await saveRootTree(updatedTree);
+      setShareToast({ message: `Copied "${card.title}"!`, url: '' });
+      setTimeout(() => setShareToast(null), 2500);
+    } catch (err: any) {
+      setShareToast({ message: err?.message || 'Could not copy item.', url: '' });
+      setTimeout(() => setShareToast(null), 3500);
+    }
+  };
+
+  // Move card between folders (updates tree AND Google Drive parent folder)
+  const handleMoveCardToPath = async (
+    card: ArchiveCardButton,
+    sourcePath: string[],
+    targetPath: string[]
+  ) => {
+    if (sourcePath.join('/') === targetPath.join('/')) return;
+    setIsMovingCard(true);
+    try {
+      let updatedTree = rootCardsRef.current;
+      let movedCard = { ...card };
+
+      if ((card.driveFileId || card.driveFolderId) && driveConfigRef.current?.driveEmail) {
+        const accessToken = await ensureDriveAccessToken(driveConfigRef.current.driveEmail, true);
+        const rootFolderId = await ensureDriveRootFolder(
+          accessToken,
+          driveConfigRef.current.driveRootFolderId
+        );
+        const { targetFolderId, newFolderIds } = await ensureDriveFolderForPath(
+          targetPath,
+          updatedTree,
+          rootFolderId,
+          accessToken
+        );
+        updatedTree = applyDriveFolderIdsToTree(updatedTree, newFolderIds);
+
+        const driveTargetId = card.driveFileId || card.driveFolderId;
+        if (driveTargetId) {
+          await moveDriveItem(driveTargetId, targetFolderId, accessToken);
+          if (card.driveFileId) movedCard.driveFolderId = targetFolderId;
+        }
+      }
+
+      updatedTree = removeCardAtPath(updatedTree, sourcePath, card.id);
+      updatedTree = insertCardAtPath(updatedTree, targetPath, movedCard);
+      await saveRootTree(updatedTree);
+      setMovingCard(null);
+      setShareToast({ message: `Moved "${card.title}" successfully!`, url: '' });
+      setTimeout(() => setShareToast(null), 2500);
+    } catch (err: any) {
+      setShareToast({ message: err?.message || 'Could not move item.', url: '' });
+      setTimeout(() => setShareToast(null), 3500);
+    } finally {
+      setIsMovingCard(false);
+    }
+  };
+
+  const handlePasteFromExplorer = async (item: {
+    card: ArchiveCardButton;
+    sourcePath: string[];
+    op: 'copy' | 'cut';
+  }) => {
+    const destPath = folderPathRef.current;
+    if (item.op === 'copy') {
+      await handleCopyCardAction(item.card, destPath);
+    } else {
+      await handleMoveCardToPath(item.card, item.sourcePath, destPath);
     }
   };
 
@@ -2689,56 +3326,42 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     setEditingCard(null);
   };
 
-  // Handle File Selection for Any File Type (.html, .pdf, .docx, .png, .jpg, .zip, etc.)
+  // Handle Single or Multiple File Selection for Any File Type (uploads directly to Google Drive)
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const files: File[] = e.target.files ? Array.from(e.target.files) : [];
     setFileReadError('');
-    if (!file) return;
+    if (files.length === 0) return;
 
-    // Guard size limit (allow up to 25MB for PDFs, images, lecture notes)
-    if (file.size > 25 * 1024 * 1024) {
-      setFileReadError('File size exceeds 25MB. Please choose a file under 25MB.');
-      return;
-    }
+    setFormSelectedFiles(files);
 
-    setFormFileName(file.name);
-    setFormFileType(file.type || 'application/octet-stream');
-    setFormFileSize(file.size);
+    if (files.length === 1) {
+      const file = files[0];
+      setFormFileName(file.name);
+      setFormFileType(file.type || 'application/octet-stream');
+      setFormFileSize(file.size);
 
-    if (!formTitle) {
-      const nameWithoutExt = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
-      setFormTitle(nameWithoutExt.toUpperCase());
-    }
+      if (!formTitle) {
+        const nameWithoutExt = file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+        setFormTitle(nameWithoutExt.toUpperCase());
+      }
 
-    if (!isSlugManuallyEdited || !formUrlSlug) {
-      setFormUrlSlug(file.name);
-    }
+      if (!isSlugManuallyEdited || !formUrlSlug) {
+        setFormUrlSlug(file.name);
+      }
 
-    const isTextHtml = file.type.includes('html') || file.name.endsWith('.html') || file.name.endsWith('.htm');
-
-    if (isTextHtml) {
-      const textReader = new FileReader();
-      textReader.onload = (event) => {
-        const text = event.target?.result as string;
-        setFormHtmlContent(text || '');
-        setFormFileData(text || '');
-      };
-      textReader.onerror = () => {
-        setFileReadError('Failed to read the HTML file. Please try again.');
-      };
-      textReader.readAsText(file);
+      setFormFileData('');
+      setFormHtmlContent('');
     } else {
-      // Binary files (PDF, images, doc, txt, zip, audio, etc.)
-      const dataUrlReader = new FileReader();
-      dataUrlReader.onload = (event) => {
-        const dataUrl = event.target?.result as string;
-        setFormFileData(dataUrl || '');
-        setFormHtmlContent(''); // Non-HTML files use data URI
-      };
-      dataUrlReader.onerror = () => {
-        setFileReadError('Failed to read the selected file. Please try again.');
-      };
-      dataUrlReader.readAsDataURL(file);
+      const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+      setFormFileName(`${files.length} files selected`);
+      setFormFileType('multiple');
+      setFormFileSize(totalBytes);
+      if (!formTitle) {
+        const firstTitle = files[0].name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ');
+        setFormTitle(firstTitle.toUpperCase());
+      }
+      setFormFileData('');
+      setFormHtmlContent('');
     }
   };
 
@@ -2752,7 +3375,11 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     setIsSlugManuallyEdited(true);
     const resolvedType =
       card.targetType ||
-      (card.children && card.children.length >= 0 ? 'folder' : card.fileData || card.htmlContent || card.hasFileData ? 'file' : 'url');
+      (card.children && card.children.length >= 0
+        ? 'folder'
+        : card.driveFileId || card.fileData || card.htmlContent || card.hasFileData
+        ? 'file'
+        : 'url');
     setFormTargetType(resolvedType);
     setFormLink(card.link || '');
     setFormHtmlContent(card.htmlContent || '');
@@ -2760,6 +3387,9 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     setFormFileType(card.fileType || '');
     setFormFileData(card.fileData || card.htmlContent || '');
     setFormFileSize(card.fileSize);
+    setFormSelectedFiles([]);
+    setFormIsSecured(Boolean(card.isSecured));
+    setFormAllowedEmailsText((card.allowedEmails || []).join(', '));
     setIsSavingCard(false);
     setFormOpenInNewTab(card.openInNewTab ?? true);
     setFormIcon(card.iconName || (resolvedType === 'folder' ? 'Folder' : 'Briefcase'));
@@ -2767,8 +3397,8 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     setFormBadge(card.badgeText || '');
     setFileReadError('');
 
-    // If file payload is in cloud, load it in background
-    if (!card.fileData && (card.hasFileData || card.targetType === 'file')) {
+    // Only load legacy Firebase file payload when NOT stored on Google Drive
+    if (!card.driveFileId && !card.fileData && (card.hasFileData || card.targetType === 'file')) {
       loadFileFromCloud(card).then((data) => {
         if (data) {
           setFormFileData(data);
@@ -2793,6 +3423,9 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     setFormFileType('');
     setFormFileData('');
     setFormFileSize(undefined);
+    setFormSelectedFiles([]);
+    setFormIsSecured(false);
+    setFormAllowedEmailsText('');
     setIsSavingCard(false);
     setFormOpenInNewTab(true);
     setFormIcon('BookOpen');
@@ -2801,124 +3434,491 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     setFileReadError('');
   };
 
-  // Save Card (Add or Edit)
+  // Save Card (Add or Edit — uploads files to Google Drive, zero file bytes saved to Firebase)
   const handleSaveCard = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formTitle.trim()) return;
+    if (!formTitle.trim() && !(formTargetType === 'file' && formSelectedFiles.length > 0)) return;
 
-    setIsSavingCard(true);
-    setFileReadError('');
+    const parsedAllowedEmails: string[] = Array.from(
+      new Set<string>(
+        formAllowedEmailsText
+          .split(/[\s,;]+/)
+          .map((s) => s.trim().toLowerCase())
+          .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))
+      )
+    );
 
-    try {
-      const targetType = formTargetType;
-      let finalLink = formLink.trim();
-      let finalHtml = formHtmlContent;
-      let finalFileData = formFileData;
+    const executeSave = async () => {
+      setIsSavingCard(true);
+      setFileReadError('');
 
-      if (targetType === 'url') {
-        if (!finalLink) finalLink = 'https://';
-        finalHtml = '';
-        finalFileData = '';
-      } else if (targetType === 'folder') {
-        finalLink = '';
-        finalHtml = '';
-        finalFileData = '';
-      } else if (targetType === 'html') {
-        finalLink = '';
-        finalFileData = formHtmlContent;
-      } else if (targetType === 'file') {
-        finalLink = '';
-        if (!finalFileData && editingCard?.fileData) {
-          finalFileData = editingCard.fileData;
-        }
-      }
+      try {
+        const targetType = formTargetType;
+        const activePath = folderPathRef.current;
+        let workingTree = rootCardsRef.current;
+        const cfg = driveConfigRef.current;
 
-      const finalSlug = formUrlSlug.trim()
-        ? sanitizeSlug(formUrlSlug.trim())
-        : sanitizeSlug(formFileName || formTitle || 'item');
+        const isFolderSecured = isCardOrPathSecured(null, activePath, workingTree);
+        const effectiveSecured = Boolean(formIsSecured || isFolderSecured);
+        const effectiveEmails: string[] = Array.from(
+          new Set<string>([
+            ...(cfg?.approvedEmails || []),
+            ...parsedAllowedEmails,
+            ...getEffectiveAllowedEmails(null, activePath, workingTree, []),
+          ])
+        );
 
-      const cardId = isAddMode
-        ? `card-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`
-        : editingCard!.id;
+        // 1. FILE UPLOAD OR HTML UPLOAD TO GOOGLE DRIVE
+        if (targetType === 'file' && formSelectedFiles.length > 0) {
+          const activeCfg = cfg?.driveEmail ? cfg : await handleConnectDrive(true);
+          if (!activeCfg?.driveEmail) {
+            throw new Error('Please connect a Google Drive Gmail account first.');
+          }
+          const accessToken = await ensureDriveAccessToken(activeCfg.driveEmail, true);
+          const rootFolderId = await ensureDriveRootFolder(accessToken, activeCfg.driveRootFolderId);
+          const { targetFolderId, newFolderIds } = await ensureDriveFolderForPath(
+            activePath,
+            workingTree,
+            rootFolderId,
+            accessToken
+          );
+          workingTree = applyDriveFolderIdsToTree(workingTree, newFolderIds);
 
-      // 1. Cache file payload in local IndexedDB immediately (0ms delay, unlimited size)
-      if (finalFileData) {
-        await idbSet(`file_${cardId}`, finalFileData);
-      }
+          const mergedEmails: string[] = Array.from(
+            new Set<string>([...(activeCfg.approvedEmails || []), ...effectiveEmails])
+          );
 
-      const cardData: ArchiveCardButton = {
-        id: cardId,
-        title: formTitle.trim(),
-        subtitle: formSubtitle.trim(),
-        urlSlug: finalSlug,
-        targetType,
-        link: finalLink,
-        htmlContent: finalHtml,
-        fileName: formFileName.trim() || editingCard?.fileName || undefined,
-        fileType: formFileType || editingCard?.fileType || undefined,
-        fileData: finalFileData || editingCard?.fileData || undefined,
-        hasFileData: Boolean(finalFileData || finalHtml || (targetType === 'file' && editingCard?.hasFileData)),
-        fileSize: formFileSize || editingCard?.fileSize || undefined,
-        children: targetType === 'folder' ? (isAddMode ? [] : editingCard?.children || []) : undefined,
-        openInNewTab: formOpenInNewTab,
-        iconName: formIcon || (targetType === 'folder' ? 'Folder' : 'BookOpen'),
-        colorTheme: formTheme,
-        badgeText: formBadge.trim(),
-        createdAt: isAddMode ? Date.now() : (editingCard?.createdAt || Date.now()),
-      };
+          if (!isAddMode && editingCard && formSelectedFiles.length === 1) {
+            const file = formSelectedFiles[0];
+            let driveRes;
+            if (editingCard.driveFileId) {
+              driveRes = await replaceDriveFileContent(
+                editingCard.driveFileId,
+                file,
+                file.name,
+                file.type || 'application/octet-stream',
+                accessToken
+              );
+              await syncDriveFilePermissions(
+                editingCard.driveFileId,
+                effectiveSecured,
+                mergedEmails,
+                accessToken
+              );
+            } else {
+              driveRes = await uploadFileToDrive({
+                file,
+                fileName: file.name,
+                mimeType: file.type || 'application/octet-stream',
+                parentFolderId: targetFolderId,
+                isSecured: effectiveSecured,
+                approvedEmails: mergedEmails,
+                accessToken,
+              });
+              deleteFileFromCloud(editingCard.id).catch(() => {});
+            }
 
-      let updated: ArchiveCardButton[];
-      if (isAddMode) {
-        updated = [...currentCards, cardData];
-      } else {
-        updated = currentCards.map((c) => (c.id === cardId ? cardData : c));
-      }
+            const isHtmlFile =
+              file.type.includes('html') || /\.(html|htm)$/i.test(file.name);
+            const updatedCard: ArchiveCardButton = {
+              ...editingCard,
+              title: formTitle.trim() || file.name,
+              subtitle: formSubtitle.trim(),
+              urlSlug: formUrlSlug.trim()
+                ? sanitizeSlug(formUrlSlug.trim())
+                : sanitizeSlug(file.name),
+              targetType: isHtmlFile ? 'html' : 'file',
+              link: '',
+              fileName: file.name,
+              fileType: file.type || driveRes.driveMimeType || 'application/octet-stream',
+              fileSize: driveRes.fileSize || file.size,
+              fileData: undefined,
+              htmlContent: undefined,
+              hasFileData: false,
+              storageProvider: 'gdrive',
+              driveFileId: driveRes.driveFileId,
+              driveFolderId: targetFolderId,
+              driveMimeType: driveRes.driveMimeType,
+              driveWebViewLink: driveRes.driveWebViewLink,
+              driveEmbedUrl: driveRes.driveEmbedUrl,
+              isSecured: formIsSecured,
+              allowedEmails: parsedAllowedEmails,
+              openInNewTab: formOpenInNewTab,
+              iconName: formIcon || 'BookOpen',
+              colorTheme: formTheme,
+              badgeText: formBadge.trim(),
+            };
+            const list = getCardsAtPath(workingTree, activePath).map((c) =>
+              c.id === editingCard.id ? updatedCard : c
+            );
+            workingTree = updateCardsAtPath(workingTree, activePath, list);
+          } else {
+            const newCards: ArchiveCardButton[] = [];
+            for (const file of formSelectedFiles) {
+              const uploaded = await uploadFileToDrive({
+                file,
+                fileName: file.name,
+                mimeType: file.type || 'application/octet-stream',
+                parentFolderId: targetFolderId,
+                isSecured: effectiveSecured,
+                approvedEmails: mergedEmails,
+                accessToken,
+              });
+              const isHtmlFile =
+                file.type.includes('html') || /\.(html|htm)$/i.test(file.name);
+              const singleTitle =
+                formSelectedFiles.length === 1 && formTitle.trim()
+                  ? formTitle.trim()
+                  : file.name.replace(/\.[^/.]+$/, '').replace(/[-_]+/g, ' ').trim() || file.name;
 
-      // 2. Close modal & update local tree immediately so PDF / files save as instantly as HTML!
-      setEditingCard(null);
-      setIsAddMode(false);
-      setIsSavingCard(false);
+              newCards.push({
+                id: `card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                title: singleTitle,
+                subtitle:
+                  formSubtitle.trim() || `${file.name} • ${(file.size / 1024).toFixed(1)} KB`,
+                urlSlug:
+                  formSelectedFiles.length === 1 && formUrlSlug.trim()
+                    ? sanitizeSlug(formUrlSlug.trim())
+                    : sanitizeSlug(file.name || singleTitle),
+                targetType: isHtmlFile ? 'html' : 'file',
+                link: '',
+                fileName: file.name,
+                fileType: file.type || uploaded.driveMimeType || 'application/octet-stream',
+                fileSize: uploaded.fileSize || file.size,
+                hasFileData: false,
+                storageProvider: 'gdrive',
+                driveFileId: uploaded.driveFileId,
+                driveFolderId: targetFolderId,
+                driveMimeType: uploaded.driveMimeType,
+                driveWebViewLink: uploaded.driveWebViewLink,
+                driveEmbedUrl: uploaded.driveEmbedUrl,
+                isSecured: formIsSecured,
+                allowedEmails: parsedAllowedEmails,
+                openInNewTab: formOpenInNewTab,
+                iconName: formIcon || (isHtmlFile ? 'FileText' : 'Layers'),
+                colorTheme: formTheme,
+                badgeText: formBadge.trim() || (formIsSecured ? 'Secured' : 'Drive File'),
+                createdAt: Date.now(),
+              });
+            }
+            const list = getCardsAtPath(workingTree, activePath);
+            workingTree = updateCardsAtPath(workingTree, activePath, [...list, ...newCards]);
+          }
 
-      // 3. Persist tree & sync compressed file chunks in background
-      saveCurrentCards(updated).catch((err) => console.warn('Tree sync warning:', err));
-
-      if (finalFileData) {
-        setSyncStatus('syncing');
-        saveFileToCloud(cardId, formFileName.trim(), formFileType, finalFileData, (status) => {
-          setShareToast({ message: status, url: '' });
-        })
-          .then(() => {
-            setSyncStatus('synced');
-            setShareToast({
-              message: `"${formTitle.trim()}" saved & synced!`,
-              url: '',
-            });
-            setTimeout(() => setShareToast(null), 3000);
-          })
-          .catch(() => {
-            setSyncStatus('synced');
+          await saveRootTree(workingTree);
+          setEditingCard(null);
+          setIsAddMode(false);
+          setShareToast({
+            message: `Uploaded ${formSelectedFiles.length} file(s) directly to Google Drive!`,
+            url: '',
           });
+          setTimeout(() => setShareToast(null), 3500);
+          return;
+        }
+
+        // 2. PASTED HTML: Upload directly to Google Drive if Drive is connected
+        if (
+          targetType === 'html' &&
+          formHtmlContent.trim() &&
+          (cfg?.driveEmail || editingCard?.driveFileId)
+        ) {
+          const activeCfg = cfg?.driveEmail ? cfg : await handleConnectDrive(true);
+          if (activeCfg?.driveEmail) {
+            const accessToken = await ensureDriveAccessToken(activeCfg.driveEmail, true);
+            const rootFolderId = await ensureDriveRootFolder(
+              accessToken,
+              activeCfg.driveRootFolderId
+            );
+            const { targetFolderId, newFolderIds } = await ensureDriveFolderForPath(
+              activePath,
+              workingTree,
+              rootFolderId,
+              accessToken
+            );
+            workingTree = applyDriveFolderIdsToTree(workingTree, newFolderIds);
+
+            const slugName =
+              sanitizeSlug(formUrlSlug.trim() || formTitle.trim() || 'document') || 'document';
+            const htmlFileName = slugName.endsWith('.html') ? slugName : `${slugName}.html`;
+            const htmlFile = new File([formHtmlContent], htmlFileName, {
+              type: 'text/html;charset=utf-8',
+            });
+
+            const mergedEmails: string[] = Array.from(
+              new Set<string>([...(activeCfg.approvedEmails || []), ...effectiveEmails])
+            );
+
+            let driveRes;
+            if (!isAddMode && editingCard?.driveFileId) {
+              driveRes = await replaceDriveFileContent(
+                editingCard.driveFileId,
+                htmlFile,
+                htmlFileName,
+                'text/html;charset=utf-8',
+                accessToken
+              );
+              await syncDriveFilePermissions(
+                editingCard.driveFileId,
+                effectiveSecured,
+                mergedEmails,
+                accessToken
+              );
+            } else {
+              driveRes = await uploadFileToDrive({
+                file: htmlFile,
+                fileName: htmlFileName,
+                mimeType: 'text/html;charset=utf-8',
+                parentFolderId: targetFolderId,
+                isSecured: effectiveSecured,
+                approvedEmails: mergedEmails,
+                accessToken,
+              });
+            }
+
+            const cardId = isAddMode
+              ? `card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+              : editingCard!.id;
+            const cardObj: ArchiveCardButton = {
+              id: cardId,
+              title: formTitle.trim(),
+              subtitle: formSubtitle.trim(),
+              urlSlug: sanitizeSlug(formUrlSlug.trim() || htmlFileName),
+              targetType: 'html',
+              link: '',
+              fileName: htmlFileName,
+              fileType: 'text/html',
+              fileSize: htmlFile.size,
+              hasFileData: false,
+              storageProvider: 'gdrive',
+              driveFileId: driveRes.driveFileId,
+              driveFolderId: targetFolderId,
+              driveMimeType: driveRes.driveMimeType,
+              driveWebViewLink: driveRes.driveWebViewLink,
+              driveEmbedUrl: driveRes.driveEmbedUrl,
+              isSecured: formIsSecured,
+              allowedEmails: parsedAllowedEmails,
+              openInNewTab: formOpenInNewTab,
+              iconName: formIcon || 'FileText',
+              colorTheme: formTheme,
+              badgeText: formBadge.trim() || (formIsSecured ? 'Secured' : 'Drive HTML'),
+              createdAt: isAddMode ? Date.now() : editingCard?.createdAt || Date.now(),
+            };
+
+            const list = getCardsAtPath(workingTree, activePath);
+            const nextList = isAddMode
+              ? [...list, cardObj]
+              : list.map((c) => (c.id === cardId ? cardObj : c));
+            await saveRootTree(updateCardsAtPath(workingTree, activePath, nextList));
+            setEditingCard(null);
+            setIsAddMode(false);
+            setShareToast({ message: `"${cardObj.title}" saved to Google Drive!`, url: '' });
+            setTimeout(() => setShareToast(null), 3000);
+            return;
+          }
+        }
+
+        // 3. METADATA EDIT / FOLDER / WEB URL / LEGACY FALLBACK
+        const finalSlug = formUrlSlug.trim()
+          ? sanitizeSlug(formUrlSlug.trim())
+          : sanitizeSlug(formFileName || formTitle || 'item');
+        const cardId = isAddMode
+          ? `card-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+          : editingCard!.id;
+
+        let finalLink = targetType === 'url' ? formLink.trim() || 'https://' : '';
+        let finalHtml = targetType === 'html' ? formHtmlContent : '';
+        let finalFileData = targetType === 'html' ? formHtmlContent : targetType === 'file' ? formFileData : '';
+
+        // Sync existing Google Drive item renames or permission changes
+        if (!isAddMode && editingCard && cfg?.driveEmail) {
+          if (editingCard.driveFileId) {
+            const accessToken = await ensureDriveAccessToken(cfg.driveEmail, true);
+            if (formTitle.trim() !== editingCard.title && !editingCard.fileName) {
+              await renameDriveItem(editingCard.driveFileId, formTitle.trim(), accessToken);
+            }
+            if (
+              formIsSecured !== Boolean(editingCard.isSecured) ||
+              parsedAllowedEmails.join(',') !== (editingCard.allowedEmails || []).join(',')
+            ) {
+              await syncDriveFilePermissions(
+                editingCard.driveFileId,
+                effectiveSecured,
+                effectiveEmails,
+                accessToken
+              );
+            }
+          } else if (editingCard.targetType === 'folder') {
+            if (editingCard.driveFolderId && formTitle.trim() !== editingCard.title) {
+              const accessToken = await ensureDriveAccessToken(cfg.driveEmail, true);
+              await renameDriveItem(editingCard.driveFolderId, formTitle.trim(), accessToken);
+            }
+            if (formIsSecured !== Boolean(editingCard.isSecured)) {
+              const affected = collectDriveIdsInSubtree(
+                { ...editingCard, isSecured: formIsSecured, allowedEmails: parsedAllowedEmails },
+                effectiveSecured
+              );
+              if (affected.length > 0) {
+                const accessToken = await ensureDriveAccessToken(cfg.driveEmail, true);
+                for (const item of affected) {
+                  const merged = Array.from(new Set([...effectiveEmails, ...item.allowedEmails]));
+                  await syncDriveFilePermissions(item.driveFileId, item.isSecured, merged, accessToken);
+                }
+              }
+            }
+          }
+        }
+
+        const isDriveBacked = Boolean(!isAddMode && editingCard?.driveFileId);
+        if (!isDriveBacked && finalFileData) {
+          await idbSet(`file_${cardId}`, finalFileData);
+        }
+
+        const cardData: ArchiveCardButton = {
+          id: cardId,
+          title: formTitle.trim(),
+          subtitle: formSubtitle.trim(),
+          urlSlug: finalSlug,
+          targetType,
+          link: finalLink,
+          htmlContent: isDriveBacked ? undefined : finalHtml || undefined,
+          fileName: formFileName.trim() || editingCard?.fileName || undefined,
+          fileType: formFileType || editingCard?.fileType || undefined,
+          fileData: isDriveBacked ? undefined : finalFileData || editingCard?.fileData || undefined,
+          hasFileData: isDriveBacked
+            ? false
+            : Boolean(finalFileData || finalHtml || (targetType === 'file' && editingCard?.hasFileData)),
+          fileSize: formFileSize || editingCard?.fileSize || undefined,
+          storageProvider:
+            !isAddMode && editingCard?.storageProvider
+              ? editingCard.storageProvider
+              : targetType === 'url'
+              ? 'url'
+              : undefined,
+          driveFileId: !isAddMode ? editingCard?.driveFileId : undefined,
+          driveFolderId: !isAddMode ? editingCard?.driveFolderId : undefined,
+          driveMimeType: !isAddMode ? editingCard?.driveMimeType : undefined,
+          driveWebViewLink: !isAddMode ? editingCard?.driveWebViewLink : undefined,
+          driveEmbedUrl: !isAddMode ? editingCard?.driveEmbedUrl : undefined,
+          isSecured: formIsSecured,
+          allowedEmails: parsedAllowedEmails,
+          children: targetType === 'folder' ? (isAddMode ? [] : editingCard?.children || []) : undefined,
+          openInNewTab: formOpenInNewTab,
+          iconName: formIcon || (targetType === 'folder' ? 'Folder' : 'BookOpen'),
+          colorTheme: formTheme,
+          badgeText: formBadge.trim(),
+          createdAt: isAddMode ? Date.now() : editingCard?.createdAt || Date.now(),
+        };
+
+        const updated = isAddMode
+          ? [...currentCards, cardData]
+          : currentCards.map((c) => (c.id === cardId ? cardData : c));
+
+        setEditingCard(null);
+        setIsAddMode(false);
+        await saveCurrentCards(updated);
+
+        if (!isDriveBacked && finalFileData) {
+          setSyncStatus('syncing');
+          saveFileToCloud(cardId, formFileName.trim(), formFileType, finalFileData, (status) => {
+            setShareToast({ message: status, url: '' });
+          })
+            .then(() => {
+              setSyncStatus('synced');
+              setShareToast({ message: `"${formTitle.trim()}" saved & synced!`, url: '' });
+              setTimeout(() => setShareToast(null), 3000);
+            })
+            .catch(() => setSyncStatus('synced'));
+        }
+      } catch (saveErr: any) {
+        console.error('Error saving card:', saveErr);
+        setFileReadError(`Failed to save: ${saveErr?.message || 'Save error'}`);
+      } finally {
+        setIsSavingCard(false);
       }
-    } catch (saveErr: any) {
-      console.error('Error saving card:', saveErr);
-      setFileReadError(`Failed to save: ${saveErr?.message || 'Save error'}`);
-      setIsSavingCard(false);
+    };
+
+    const willMutateExistingDrive =
+      !isAddMode &&
+      Boolean(editingCard?.driveFileId || editingCard?.driveFolderId) &&
+      (formSelectedFiles.length > 0 ||
+        formTitle.trim() !== editingCard?.title ||
+        formIsSecured !== Boolean(editingCard?.isSecured) ||
+        (formTargetType === 'html' && Boolean(formHtmlContent.trim())));
+
+    if (willMutateExistingDrive && editingCard) {
+      setConfirmDialog({
+        title: `Update "${editingCard.title}" in Google Drive?`,
+        message: `This will update the file or permissions directly in your connected Google Drive (${driveConfigRef.current?.driveEmail || 'Drive'}).`,
+        confirmLabel: 'Save & Update Drive',
+        variant: 'primary',
+        onConfirm: async () => {
+          setIsConfirmBusy(true);
+          try {
+            await executeSave();
+            setConfirmDialog(null);
+          } finally {
+            setIsConfirmBusy(false);
+          }
+        },
+      });
+      return;
     }
+
+    await executeSave();
   };
 
-  // Delete Card
+  // Delete Card (uses DriveConfirmModal and deletes associated Drive files/folders when connected)
   const handleDeleteCard = async (id: string) => {
     const cardToDelete = currentCards.find((c) => c.id === id);
-    const isFolder = cardToDelete?.targetType === 'folder';
-    const msg = isFolder
-      ? `Are you sure you want to delete this Sub folder "${cardToDelete?.title}" and all its internal items?`
-      : `Are you sure you want to delete "${cardToDelete?.title}"?`;
+    if (!cardToDelete) return;
+    const isFolder = cardToDelete.targetType === 'folder';
+    const driveItems = collectDriveIdsInSubtree(cardToDelete);
+    const hasDriveFolder = Boolean(cardToDelete.driveFolderId);
 
-    if (window.confirm(msg)) {
-      const updated = currentCards.filter((c) => c.id !== id);
-      deleteFileFromCloud(id).catch(() => {});
-      await saveCurrentCards(updated);
-    }
+    const msg = isFolder
+      ? `Delete Sub Folder "${cardToDelete.title}" and all its internal items?${
+          driveItems.length > 0 || hasDriveFolder
+            ? ` This will also delete ${driveItems.length} file(s) from Google Drive.`
+            : ''
+        }`
+      : `Delete "${cardToDelete.title}"?${
+          cardToDelete.driveFileId ? ' This will also delete the file from Google Drive.' : ''
+        }`;
+
+    setConfirmDialog({
+      title: `Delete "${cardToDelete.title}"?`,
+      message: msg,
+      details: driveItems.length > 0 ? [`${driveItems.length} Google Drive file(s) will be deleted`] : undefined,
+      confirmLabel: 'Delete Permanently',
+      variant: 'danger',
+      onConfirm: async () => {
+        setIsConfirmBusy(true);
+        try {
+          const cfg = driveConfigRef.current;
+          if ((driveItems.length > 0 || (isFolder && cardToDelete.driveFolderId)) && cfg?.driveEmail) {
+            try {
+              const accessToken = await ensureDriveAccessToken(cfg.driveEmail, true);
+              for (const item of driveItems) {
+                await deleteDriveFile(item.driveFileId, accessToken).catch(() => {});
+              }
+              if (isFolder && cardToDelete.driveFolderId) {
+                await deleteDriveFile(cardToDelete.driveFolderId, accessToken).catch(() => {});
+              }
+            } catch (driveErr) {
+              console.warn('Drive deletion warning:', driveErr);
+            }
+          }
+
+          const latestList = getCardsAtPath(rootCardsRef.current, folderPathRef.current);
+          const updated = latestList.filter((c) => c.id !== id);
+          deleteFileFromCloud(id).catch(() => {});
+          await saveCurrentCards(updated);
+          setConfirmDialog(null);
+        } finally {
+          setIsConfirmBusy(false);
+        }
+      },
+    });
   };
 
   // Move Card Up/Down
@@ -2932,38 +3932,110 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     saveCurrentCards(newCards);
   };
 
-  // Reset to Defaults
-  const handleResetDefaults = async () => {
-    if (window.confirm('Reset archive buttons to default BCS & SSC cards?')) {
-      setRootCards(INITIAL_CARDS);
-      setFolderPath([]);
-      const serialized = JSON.stringify(INITIAL_CARDS);
-      localStorage.setItem(STORAGE_KEY, serialized);
+  // Reset to Defaults (uses DriveConfirmModal, never window.confirm)
+  const handleResetDefaults = () => {
+    setConfirmDialog({
+      title: 'Reset Archives to Defaults?',
+      message: 'Reset root archive buttons back to the default BCS & SSC cards?',
+      confirmLabel: 'Reset Defaults',
+      variant: 'warning',
+      onConfirm: async () => {
+        setIsConfirmBusy(true);
+        try {
+          setRootCards(INITIAL_CARDS);
+          setFolderPath([]);
+          const serialized = JSON.stringify(INITIAL_CARDS);
+          localStorage.setItem(STORAGE_KEY, serialized);
 
-      try {
-        setSyncStatus('syncing');
-        const docRef = doc(db, 'archive_settings', FIRESTORE_DOC_PATH);
-        await setDoc(
-          docRef,
-          {
-            cards: serialized,
-            updatedAt: new Date().toISOString(),
-            updatedBy: 'developer-admin-reset',
-          },
-          { merge: true }
-        );
-        setSyncStatus('synced');
-      } catch (err) {
-        console.warn('Reset sync notice:', err);
-      }
+          try {
+            setSyncStatus('syncing');
+            const docRef = doc(db, 'archive_settings', FIRESTORE_DOC_PATH);
+            await setDoc(
+              docRef,
+              {
+                cards: serialized,
+                updatedAt: new Date().toISOString(),
+                updatedBy: 'developer-admin-reset',
+              },
+              { merge: true }
+            );
+            setSyncStatus('synced');
+          } catch (err) {
+            console.warn('Reset sync notice:', err);
+          }
+          setConfirmDialog(null);
+        } finally {
+          setIsConfirmBusy(false);
+        }
+      },
+    });
+  };
+
+  // Helper: Check if the active user is an approved non-admin viewer (strictly View-Only)
+  const isStrictViewOnlyUser = (card: ArchiveCardButton, path: string[]): boolean => {
+    const secured = isCardOrPathSecured(card, path, rootCardsRef.current);
+    if (!secured) return false;
+    if (isDeveloperMode || isSuperAdmin) return false;
+    if (
+      driveConfigRef.current?.driveEmail &&
+      user?.email?.toLowerCase() === driveConfigRef.current.driveEmail.toLowerCase()
+    ) {
+      return false;
     }
+    return true;
   };
 
   // Open file in an independent new browser window / tab
   const handleOpenInNewWindow = async (card: ArchiveCardButton) => {
+    const activePath = folderPathRef.current;
+    if (
+      !isUserAuthorizedForCard(
+        card,
+        activePath,
+        rootCardsRef.current,
+        user?.email,
+        isDeveloperMode,
+        driveConfigRef.current
+      )
+    ) {
+      setSecuredGate({ card, folderPath: activePath });
+      return;
+    }
+
+    // Secured approved non-admin viewers MUST view inside the protected View-Only viewer (never raw URL/new tab)
+    if (isStrictViewOnlyUser(card, activePath)) {
+      setIndependentWindowCard(card);
+      setIndependentFolderPath(activePath);
+      return;
+    }
+
     const isHtml = isHtmlCard(card);
 
-    // 1. Direct HTML / .html / .htm file: open in a new window directly without modal
+    // 1. Google Drive stored files (non-restricted admin/public)
+    if (card.driveFileId) {
+      if (isHtml && !isCardOrPathSecured(card, activePath, rootCardsRef.current)) {
+        const shareUrl = getCardShareableUrl(card, activePath, rootCardsRef.current);
+        const newWin = window.open('', '_blank');
+        try {
+          const res = await fetch(`/api/drive/public-file/${encodeURIComponent(card.driveFileId)}`);
+          if (res.ok) {
+            const htmlText = await res.text();
+            if (htmlText) {
+              openHtmlDirectlyInWindow(newWin || window, htmlText, card.title, shareUrl);
+              return;
+            }
+          }
+        } catch {}
+        if (newWin) {
+          newWin.location.href = getDrivePreviewUrl(card.driveFileId);
+          return;
+        }
+      }
+      window.open(getDrivePreviewUrl(card.driveFileId), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
+    // 2. Direct HTML / .html / .htm file: open in a new window directly without modal
     if (isHtml) {
       // Static HTML URL card
       if (
@@ -2983,7 +4055,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
         return;
       }
 
-      const shareUrl = getCardShareableUrl(card, folderPathRef.current, rootCardsRef.current);
+      const shareUrl = getCardShareableUrl(card, activePath, rootCardsRef.current);
       let data = card.htmlContent || card.fileData;
 
       // Open window synchronously on user click so popup blocker never blocks async cloud fetch
@@ -3013,7 +4085,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
       data = await loadFileFromCloud(card);
     }
 
-    // 2. Uploaded file data (PDF, Image, etc.)
+    // 3. Legacy uploaded file data (PDF, Image, etc.)
     if (data) {
       const isPdf =
         data.startsWith('data:application/pdf') ||
@@ -3038,13 +4110,12 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
             window.location.href = blobUrl;
           }
           return;
-        } catch (e) {
+        } catch {
           window.open(data, '_blank');
           return;
         }
       }
 
-      // Other binary file
       const newWin = window.open(data, '_blank');
       if (!newWin) {
         handleDownloadFile({ ...card, fileData: data });
@@ -3052,7 +4123,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
       return;
     }
 
-    // 3. Web URL
+    // 4. Web URL
     if (card.link && card.link !== '#') {
       const newWin = window.open(card.link, '_blank');
       if (!newWin) {
@@ -3062,8 +4133,37 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     }
   };
 
-  // Download file helper
+  // Download file helper (blocked for Secured View-Only viewers)
   const handleDownloadFile = async (card: ArchiveCardButton) => {
+    const activePath = folderPathRef.current;
+    if (
+      !isUserAuthorizedForCard(
+        card,
+        activePath,
+        rootCardsRef.current,
+        user?.email,
+        isDeveloperMode,
+        driveConfigRef.current
+      )
+    ) {
+      setSecuredGate({ card, folderPath: activePath });
+      return;
+    }
+
+    if (isStrictViewOnlyUser(card, activePath)) {
+      setShareToast({
+        message: 'Downloads are disabled for Secured View-Only resources.',
+        url: '',
+      });
+      setTimeout(() => setShareToast(null), 3000);
+      return;
+    }
+
+    if (card.driveFileId) {
+      window.open(getDriveDownloadUrl(card.driveFileId), '_blank', 'noopener,noreferrer');
+      return;
+    }
+
     let rawData = card.fileData || card.htmlContent;
     if (!rawData && (card.hasFileData || card.targetType === 'file' || card.targetType === 'html')) {
       rawData = await loadFileFromCloud(card);
@@ -3091,27 +4191,43 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
     window.history.pushState({ folderPath: targetPath }, '', folderUrl);
   };
 
-  // Click card handler: Supports Sub folders, URL, HTML Code, and Any Uploaded File (.pdf, .html, .docx, images, etc.)
+  // Click card handler: Enforces Secured access & View-Only mode, supports folders, Drive files, HTML, URLs
   const handleCardClick = async (card: ArchiveCardButton) => {
-    if (card.targetType === 'folder') {
-      navigateToFolder([...folderPath, card.id]);
+    const activePath = folderPathRef.current;
+    if (
+      !isUserAuthorizedForCard(
+        card,
+        activePath,
+        rootCardsRef.current,
+        user?.email,
+        isDeveloperMode,
+        driveConfigRef.current
+      )
+    ) {
+      setSecuredGate({ card, folderPath: activePath });
       return;
     }
 
-    // Always open .html / .htm files or items with openInNewTab directly in a new window (never the modal)
-    if (isHtmlCard(card) || card.openInNewTab) {
+    if (card.targetType === 'folder') {
+      navigateToFolder([...activePath, card.id]);
+      return;
+    }
+
+    const viewOnly = isStrictViewOnlyUser(card, activePath);
+
+    // Non-view-only HTML or openInNewTab web links can open directly
+    if (!viewOnly && (isHtmlCard(card) || (card.openInNewTab && !card.driveFileId))) {
       handleOpenInNewWindow(card);
       return;
     }
 
-    // Open non-HTML files in the viewer window
+    // Open Drive files or Secured View-Only items in the in-app full-window viewer
     setIndependentWindowCard(card);
-    setIndependentFolderPath(folderPath);
-    const cardUrl = getCardShareableUrl(card, folderPath, rootCardsRef.current);
-    window.history.pushState({ folderPath, cardId: card.id }, '', cardUrl);
+    setIndependentFolderPath(activePath);
+    const cardUrl = getCardShareableUrl(card, activePath, rootCardsRef.current);
+    window.history.pushState({ folderPath: activePath, cardId: card.id }, '', cardUrl);
 
-    // If file payload is not loaded yet, fetch it from cloud in background
-    if (!card.fileData && !card.htmlContent && (card.hasFileData || card.targetType === 'file' || card.targetType === 'html')) {
+    if (!card.driveFileId && !card.fileData && !card.htmlContent && (card.hasFileData || card.targetType === 'file' || card.targetType === 'html')) {
       loadFileFromCloud(card).then((data) => {
         if (data) {
           setIndependentWindowCard((prev) => (prev && prev.id === card.id ? { ...prev, fileData: data } : prev));
@@ -3154,15 +4270,12 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
             onOpenEditModal={handleOpenEdit}
             onDeleteCard={handleDeleteCard}
             onSaveCurrentCards={saveCurrentCards}
-            onOpenUpload={() => {
-              handleOpenAdd();
-              setFormTargetType('file');
-              setTimeout(() => {
-                fileInputRef.current?.click();
-              }, 150);
-            }}
+            onOpenUpload={() => setShowDriveUploadModal(true)}
             onCloseExplorer={handleToggleExplorerMode}
             onCopyShareUrl={handleCopyCardUrl}
+            onToggleSecured={handleToggleCardSecured}
+            onOpenMoveModal={(card) => setMovingCard(card)}
+            onPasteExplorerItem={handlePasteFromExplorer}
           />
         </div>
       ) : (
@@ -3432,7 +4545,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
       {/* Developer Quick Action Bar */}
       {isDeveloperMode && (
         <div
-          className={`mt-4 p-4 rounded-xl border flex flex-col md:flex-row items-start md:items-center justify-between gap-3 text-xs ${
+          className={`mt-4 p-4 rounded-xl border flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 text-xs ${
             isDark
               ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-200'
               : 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -3443,10 +4556,70 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
             <span>
               <strong>Developer Mode Enabled</strong> in{' '}
               <span className="font-bold underline">{currentFolderCard?.title || 'Archives Home'}</span>
-              : Add links, files, or sub folder pages below.
+              : Files upload directly to Google Drive.
             </span>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setDriveSettingsTab('drive')}
+              className={`px-3 py-1.5 font-semibold rounded-lg border transition flex items-center gap-1.5 ${
+                driveConfig?.driveEmail
+                  ? isDark
+                    ? 'bg-blue-950/50 border-blue-500/40 text-blue-300 hover:bg-blue-900/60'
+                    : 'bg-blue-50 border-blue-300 text-blue-800 hover:bg-blue-100'
+                  : isDark
+                  ? 'bg-amber-950/50 border-amber-500/40 text-amber-300 hover:bg-amber-900/60'
+                  : 'bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100'
+              }`}
+              title="Connect, change, or remove Google Drive Gmail account"
+            >
+              <HardDrive className="w-3.5 h-3.5" />
+              <span>
+                {driveConfig?.driveEmail
+                  ? `Drive: ${driveConfig.driveEmail}${hasDriveToken ? '' : ' (Saved)'}`
+                  : 'Connect Drive Gmail'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowDriveUploadModal(true)}
+              className={`px-3 py-1.5 text-white font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5 ${
+                isDark ? 'bg-blue-600 hover:bg-blue-500' : 'bg-blue-700 hover:bg-blue-800'
+              }`}
+              title="Upload multiple files of any type directly to Google Drive"
+            >
+              <CloudUpload className="w-3.5 h-3.5" />
+              <span>Upload Multiple Files (Drive)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setDriveSettingsTab('access')}
+              className={`px-3 py-1.5 font-semibold rounded-lg border transition flex items-center gap-1.5 ${
+                isDark
+                  ? 'bg-amber-950/40 hover:bg-amber-900/50 border-amber-500/40 text-amber-300'
+                  : 'bg-amber-50 hover:bg-amber-100 border-amber-300 text-amber-900'
+              }`}
+              title="Manage Gmails allowed to view Secured items"
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>Approved Gmails ({driveConfig?.approvedEmails?.length || 0})</span>
+            </button>
+
+            {legacyFirebaseItems.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowMigrationModal(true)}
+                className="px-3 py-1.5 font-semibold rounded-lg bg-amber-600 hover:bg-amber-500 text-white shadow-sm transition flex items-center gap-1.5"
+                title="Temporary tool: Transfer existing Firebase Archive files to Google Drive"
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>Transfer {legacyFirebaseItems.length} Firebase Files to Drive</span>
+              </button>
+            )}
+
             <button
               id="quick-add-new-card-btn"
               onClick={handleOpenAdd}
@@ -3544,7 +4717,8 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
               <tbody className={`divide-y ${isDark ? 'divide-gray-700/50' : 'divide-slate-200'}`}>
                 {currentCards.map((c, idx) => {
                   const isFolder = c.targetType === 'folder';
-                  const isHtml = c.targetType === 'html' || c.targetType === 'file' || Boolean(c.htmlContent);
+                  const isHtml = c.targetType === 'html' || c.targetType === 'file' || Boolean(c.htmlContent) || Boolean(c.driveFileId);
+                  const rowSecured = isCardOrPathSecured(c, folderPath, rootCards);
                   return (
                     <tr
                       key={c.id}
@@ -3574,7 +4748,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                         </div>
                       </td>
                       <td className="py-2.5 px-3 font-bold">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           {isFolder ? (
                             <Folder className="w-4 h-4 text-amber-500 shrink-0" />
                           ) : isHtml ? (
@@ -3583,6 +4757,16 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                             <Globe className="w-4 h-4 text-blue-400 shrink-0" />
                           )}
                           <span>{c.title}</span>
+                          {rowSecured && (
+                            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 border border-amber-500/30">
+                              <Lock className="w-2.5 h-2.5" /> Secured
+                            </span>
+                          )}
+                          {c.driveFileId && (
+                            <span className="inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-400 border border-blue-500/30">
+                              <Cloud className="w-2.5 h-2.5" /> Drive
+                            </span>
+                          )}
                           {c.badgeText && (
                             <span
                               className={`text-[10px] px-1.5 py-0.2 rounded border ${
@@ -3658,7 +4842,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex items-center justify-end gap-1">
                           {isFolder && (
                             <button
                               onClick={() => handleCardClick(c)}
@@ -3672,6 +4856,44 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                               <FolderOpen className="w-3.5 h-3.5" />
                             </button>
                           )}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleCardSecured(c)}
+                            className={`p-1.5 rounded transition ${
+                              c.isSecured
+                                ? 'bg-amber-500/20 text-amber-400 hover:bg-amber-500/30'
+                                : isDark
+                                ? 'hover:bg-gray-700 text-gray-400 hover:text-amber-300'
+                                : 'hover:bg-slate-100 text-slate-500 hover:text-amber-700'
+                            }`}
+                            title={c.isSecured ? 'Secured (Click to make Public)' : 'Public (Click to mark Secured)'}
+                          >
+                            {c.isSecured ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setMovingCard(c)}
+                            className={`p-1.5 rounded transition ${
+                              isDark
+                                ? 'hover:bg-blue-500/20 text-blue-400'
+                                : 'hover:bg-blue-50 text-blue-700'
+                            }`}
+                            title="Move to another folder"
+                          >
+                            <FolderInput className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleCopyCardAction(c)}
+                            className={`p-1.5 rounded transition ${
+                              isDark
+                                ? 'hover:bg-gray-700 text-gray-300 hover:text-white'
+                                : 'hover:bg-slate-100 text-slate-700'
+                            }`}
+                            title="Duplicate / Copy item"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                          </button>
                           <button
                             type="button"
                             onClick={(e) => handleCopyCardUrl(c, e)}
@@ -3790,6 +5012,16 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
             };
 
             const isHighlighted = highlightedCardId === card.id;
+            const isCardSecured = isCardOrPathSecured(card, folderPath, rootCards);
+            const isCardDrive = Boolean(card.driveFileId);
+            const canViewerOpen = isUserAuthorizedForCard(
+              card,
+              folderPath,
+              rootCards,
+              user?.email,
+              isDeveloperMode,
+              driveConfig
+            );
 
             return (
               <div
@@ -3804,6 +5036,53 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                 {/* Developer Inline Edit Trigger on the card */}
                 {isDeveloperMode && (
                   <div className="absolute top-3.5 right-3.5 flex items-center gap-1 z-20">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleToggleCardSecured(card);
+                      }}
+                      className={`p-1.5 rounded-lg border backdrop-blur-md shadow transition ${
+                        card.isSecured
+                          ? 'bg-amber-600 text-white border-amber-500'
+                          : isDark
+                          ? 'bg-gray-900/90 text-gray-300 hover:bg-amber-600 hover:text-white border-gray-700'
+                          : 'bg-white/90 text-slate-600 hover:bg-amber-600 hover:text-white border-slate-300'
+                      }`}
+                      title={card.isSecured ? 'Secured (Click to make Public)' : 'Mark as Secured'}
+                    >
+                      {card.isSecured ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setMovingCard(card);
+                      }}
+                      className={`p-1.5 rounded-lg border backdrop-blur-md shadow transition ${
+                        isDark
+                          ? 'bg-gray-900/90 text-blue-400 hover:bg-blue-600 hover:text-white border-gray-700'
+                          : 'bg-white/90 text-blue-700 hover:bg-blue-600 hover:text-white border-slate-300'
+                      }`}
+                      title="Move to another folder"
+                    >
+                      <FolderInput className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleCopyCardAction(card);
+                      }}
+                      className={`p-1.5 rounded-lg border backdrop-blur-md shadow transition ${
+                        isDark
+                          ? 'bg-gray-900/90 text-gray-300 hover:bg-gray-700 hover:text-white border-gray-700'
+                          : 'bg-white/90 text-slate-700 hover:bg-slate-200 border-slate-300'
+                      }`}
+                      title="Duplicate / Copy card"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                    </button>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
@@ -3838,14 +5117,22 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                 {/* Card Header Content */}
                 <div className="flex items-start gap-4">
                   <div
-                    className={`p-3.5 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-sm ${
+                    className={`p-3.5 rounded-xl border flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 shadow-sm relative ${
                       styles.iconBg
                     } ${styles.iconColor} ${styles.border}`}
                   >
                     {renderIcon()}
+                    {isCardSecured && (
+                      <span
+                        className="absolute -bottom-1.5 -right-1.5 p-1 rounded-full bg-amber-500 text-white shadow"
+                        title="Secured Resource"
+                      >
+                        <Lock className="w-2.5 h-2.5" />
+                      </span>
+                    )}
                   </div>
 
-                  <div className="flex-1 pr-14 sm:pr-0">
+                  <div className="flex-1 pr-24 sm:pr-28">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3
                         className={`text-xl sm:text-2xl font-bold tracking-tight transition-colors ${
@@ -3854,7 +5141,31 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                       >
                         {card.title}
                       </h3>
-                      {card.badgeText && (
+                      {isCardSecured && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full border ${
+                            isDark
+                              ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                              : 'bg-amber-100 text-amber-800 border-amber-300'
+                          }`}
+                        >
+                          <Lock className="w-2.5 h-2.5" />
+                          <span>Secured</span>
+                        </span>
+                      )}
+                      {isCardDrive && (
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                            isDark
+                              ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
+                              : 'bg-blue-50 text-blue-700 border-blue-200'
+                          }`}
+                        >
+                          <Cloud className="w-2.5 h-2.5" />
+                          <span>Drive</span>
+                        </span>
+                      )}
+                      {card.badgeText && card.badgeText !== 'Secured' && (
                         <span
                           className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border ${styles.badgeBg} ${styles.badgeText}`}
                         >
@@ -3898,10 +5209,22 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                 {/* Card Bottom / Action Button */}
                 <div className="mt-6 pt-4 border-t border-gray-700/40 dark:border-gray-800 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-1.5 text-[11px] text-gray-500 dark:text-gray-400">
-                    {isFolder ? (
+                    {isCardSecured && !canViewerOpen ? (
+                      <>
+                        <Lock className="w-3.5 h-3.5 text-amber-500" />
+                        <span>Protected • Approved Gmail required</span>
+                      </>
+                    ) : isFolder ? (
                       <>
                         <FolderTree className="w-3.5 h-3.5 text-amber-500" />
                         <span>Contains {card.children?.length || 0} sub-buttons</span>
+                      </>
+                    ) : isCardDrive ? (
+                      <>
+                        <Cloud className="w-3.5 h-3.5 text-blue-400" />
+                        <span className="truncate max-w-[180px]">
+                          {card.fileName || 'Google Drive file'}
+                        </span>
                       </>
                     ) : isHtml ? (
                       <>
@@ -3948,13 +5271,22 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                         styles.buttonBg
                       } ${styles.buttonHover}`}
                     >
-                      <span>{isFolder ? `Open ${card.title} Folder` : `Open ${card.title}`}</span>
-                      {isFolder ? (
-                        <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-                      ) : isHtml ? (
-                        <Eye className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+                      {isCardSecured && !canViewerOpen ? (
+                        <>
+                          <Lock className="w-3.5 h-3.5 text-amber-400" />
+                          <span>Sign in to View</span>
+                        </>
                       ) : (
-                        <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                        <>
+                          <span>{isFolder ? `Open ${card.title} Folder` : `Open ${card.title}`}</span>
+                          {isFolder ? (
+                            <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                          ) : isHtml ? (
+                            <Eye className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
+                          ) : (
+                            <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                          )}
+                        </>
                       )}
                     </button>
                   </div>
@@ -3967,229 +5299,324 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
         </>
       )}
 
-      {/* Independent Full-Window Standalone File Viewer */}
-      {independentWindowCard && (
-        <div
-          id="independent-file-window"
-          className="fixed inset-0 w-screen h-screen z-[999999] bg-slate-950 flex flex-col overflow-hidden m-0 p-0 animate-in fade-in duration-150 select-text"
-        >
-          {/* Top Control Bar */}
-          <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 bg-slate-900 text-white border-b border-slate-800 shadow-md select-none shrink-0 z-20">
-            <div className="flex items-center gap-3 min-w-0">
-              <button
-                onClick={handleBackToArchives}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700 shadow-sm shrink-0"
-                title="Browse folder in Archives"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Browse Folder in Archives</span>
-                <span className="sm:hidden">Archives</span>
-              </button>
+      {/* Independent Full-Window Standalone File Viewer (with View-Only protection for Secured non-admin viewers) */}
+      {independentWindowCard && (() => {
+        const viewerIsSecured = isCardOrPathSecured(
+          independentWindowCard,
+          independentFolderPath,
+          rootCards
+        );
+        const viewerIsViewOnly =
+          viewerIsSecured &&
+          !isDeveloperMode &&
+          !isSuperAdmin &&
+          !(
+            driveConfig?.driveEmail &&
+            user?.email?.toLowerCase() === driveConfig.driveEmail.toLowerCase()
+          );
+        const driveId =
+          independentWindowCard.driveFileId ||
+          (independentWindowCard.link ? extractDriveIdFromUrl(independentWindowCard.link) : null);
 
-              <div className="h-4 w-px bg-slate-700 hidden sm:block" />
+        return (
+          <div
+            id="independent-file-window"
+            onContextMenu={viewerIsViewOnly ? (e) => e.preventDefault() : undefined}
+            onCopy={viewerIsViewOnly ? (e) => e.preventDefault() : undefined}
+            className={`fixed inset-0 w-screen h-screen z-[999999] bg-slate-950 flex flex-col overflow-hidden m-0 p-0 animate-in fade-in duration-150 ${
+              viewerIsViewOnly ? 'select-none' : 'select-text'
+            }`}
+          >
+            {/* Top Control Bar */}
+            <div className="flex items-center justify-between px-3 sm:px-5 py-2.5 bg-slate-900 text-white border-b border-slate-800 shadow-md select-none shrink-0 z-20">
+              <div className="flex items-center gap-3 min-w-0">
+                <button
+                  onClick={handleBackToArchives}
+                  className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white text-xs font-semibold flex items-center gap-1.5 transition border border-slate-700 shadow-sm shrink-0"
+                  title="Browse folder in Archives"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5 text-emerald-400" />
+                  <span className="hidden sm:inline">Browse Folder in Archives</span>
+                  <span className="sm:hidden">Archives</span>
+                </button>
 
-              <div className="flex items-center gap-2 truncate min-w-0">
-                {independentWindowCard.targetType === 'folder' ? (
-                  <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" />
-                ) : independentWindowCard.fileName?.endsWith('.pdf') || independentWindowCard.fileType?.includes('pdf') ? (
-                  <FileText className="w-4 h-4 text-rose-400 shrink-0" />
-                ) : independentWindowCard.htmlContent || independentWindowCard.targetType === 'html' || independentWindowCard.fileName?.endsWith('.html') ? (
-                  <FileCode className="w-4 h-4 text-emerald-400 shrink-0" />
-                ) : independentWindowCard.fileType?.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/i.test(independentWindowCard.fileName || '') ? (
-                  <ImageIcon className="w-4 h-4 text-purple-400 shrink-0" />
-                ) : (
-                  <FileText className="w-4 h-4 text-blue-400 shrink-0" />
-                )}
-                <span className="font-bold text-xs sm:text-sm text-white truncate">
-                  {independentWindowCard.title}
-                </span>
-                {independentWindowCard.fileName && (
-                  <span className="text-[11px] text-gray-400 font-mono hidden md:inline truncate">
-                    ({independentWindowCard.fileName})
+                <div className="h-4 w-px bg-slate-700 hidden sm:block" />
+
+                <div className="flex items-center gap-2 truncate min-w-0">
+                  {independentWindowCard.targetType === 'folder' ? (
+                    <FolderOpen className="w-4 h-4 text-amber-400 shrink-0" />
+                  ) : independentWindowCard.fileName?.endsWith('.pdf') || independentWindowCard.fileType?.includes('pdf') ? (
+                    <FileText className="w-4 h-4 text-rose-400 shrink-0" />
+                  ) : independentWindowCard.htmlContent || independentWindowCard.targetType === 'html' || independentWindowCard.fileName?.endsWith('.html') ? (
+                    <FileCode className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : independentWindowCard.fileType?.startsWith('image/') || /\.(png|jpe?g|gif|webp|svg)$/i.test(independentWindowCard.fileName || '') ? (
+                    <ImageIcon className="w-4 h-4 text-purple-400 shrink-0" />
+                  ) : (
+                    <FileText className="w-4 h-4 text-blue-400 shrink-0" />
+                  )}
+                  <span className="font-bold text-xs sm:text-sm text-white truncate">
+                    {independentWindowCard.title}
                   </span>
+                  {independentWindowCard.fileName && !viewerIsViewOnly && (
+                    <span className="text-[11px] text-gray-400 font-mono hidden md:inline truncate">
+                      ({independentWindowCard.fileName})
+                    </span>
+                  )}
+                  {viewerIsViewOnly && (
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 shrink-0">
+                      <Lock className="w-3 h-3" />
+                      <span>View-Only Protected</span>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 shrink-0">
+                {!viewerIsViewOnly && (
+                  <>
+                    <button
+                      onClick={(e) => handleCopyCardUrl(independentWindowCard, e)}
+                      className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg flex items-center gap-1.5 transition shadow-sm"
+                      title="Copy shareable link"
+                    >
+                      {copiedId === independentWindowCard.id ? (
+                        <Check className="w-3.5 h-3.5" />
+                      ) : (
+                        <Share2 className="w-3.5 h-3.5" />
+                      )}
+                      <span className="hidden sm:inline">
+                        {copiedId === independentWindowCard.id ? 'Copied!' : 'Copy Share Link'}
+                      </span>
+                    </button>
+
+                    <button
+                      onClick={() => handleOpenInNewWindow(independentWindowCard)}
+                      className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white border border-slate-700 rounded-lg flex items-center gap-1.5 transition"
+                      title="Open in an independent new browser window or tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="hidden sm:inline">Open in New Window</span>
+                    </button>
+
+                    {(independentWindowCard.driveFileId || independentWindowCard.fileData || independentWindowCard.htmlContent) && (
+                      <button
+                        onClick={() => handleDownloadFile(independentWindowCard)}
+                        className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white border border-slate-700 rounded-lg flex items-center gap-1.5 transition hidden md:flex"
+                        title="Download File"
+                      >
+                        <Download className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Download</span>
+                      </button>
+                    )}
+                  </>
                 )}
-                {independentWindowCard.badgeText && (
-                  <span className="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hidden sm:inline shrink-0">
-                    {independentWindowCard.badgeText}
-                  </span>
-                )}
+
+                <button
+                  onClick={handleBackToArchives}
+                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-gray-400 hover:text-white border border-slate-700 transition"
+                  title="Close Window"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                onClick={(e) => handleCopyCardUrl(independentWindowCard, e)}
-                className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg flex items-center gap-1.5 transition shadow-sm"
-                title="Copy shareable link"
-              >
-                {copiedId === independentWindowCard.id ? (
-                  <Check className="w-3.5 h-3.5" />
-                ) : (
-                  <Share2 className="w-3.5 h-3.5" />
-                )}
-                <span className="hidden sm:inline">
-                  {copiedId === independentWindowCard.id ? 'Copied!' : 'Copy Share Link'}
+            {viewerIsViewOnly && (
+              <div className="px-4 py-1.5 bg-amber-950/70 border-b border-amber-700/40 text-amber-200 text-[11px] flex items-center justify-between gap-2 shrink-0 select-none">
+                <span className="flex items-center gap-1.5">
+                  <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span>
+                    Signed in as <strong>{user?.email}</strong> — Strictly View-Only (copying &amp; downloading disabled).
+                  </span>
                 </span>
-              </button>
+              </div>
+            )}
 
-              <button
-                onClick={() => handleOpenInNewWindow(independentWindowCard)}
-                className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white border border-slate-700 rounded-lg flex items-center gap-1.5 transition"
-                title="Open in an independent new browser window or tab"
-              >
-                <ExternalLink className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Open in New Window</span>
-              </button>
+            {/* Full Screen Independent Document Body */}
+            <div className="flex-1 w-full h-full bg-slate-900 relative overflow-hidden flex flex-col">
+              {(() => {
+                const card = independentWindowCard;
+                if (isLoadingFileContent && !driveId && !card.fileData && !card.htmlContent) {
+                  return (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white">
+                      <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-4" />
+                      <h3 className="text-lg font-bold">Loading {card.fileName || card.title}...</h3>
+                      <p className="text-xs text-gray-400 mt-1">Preparing independent window view...</p>
+                    </div>
+                  );
+                }
 
-              {(independentWindowCard.fileData || independentWindowCard.htmlContent) && (
-                <button
-                  onClick={() => handleDownloadFile(independentWindowCard)}
-                  className="px-3 py-1.5 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-gray-200 hover:text-white border border-slate-700 rounded-lg flex items-center gap-1.5 transition hidden md:flex"
-                  title="Download File"
-                >
-                  <Download className="w-3.5 h-3.5 text-blue-400" />
-                  <span>Download</span>
-                </button>
-              )}
+                // 1. Google Drive Embedded Preview (Secured View-Only or Any Drive File)
+                if (driveId) {
+                  if (!viewerIsViewOnly && !viewerIsSecured && isHtmlCard(card)) {
+                    return (
+                      <iframe
+                        title={card.title}
+                        src={`/api/drive/public-file/${encodeURIComponent(driveId)}`}
+                        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"
+                        className="w-full h-full border-0 m-0 p-0 block bg-white"
+                      />
+                    );
+                  }
+                  return (
+                    <div className="relative w-full h-full bg-slate-950">
+                      <iframe
+                        title={card.title}
+                        src={getDrivePreviewUrl(driveId)}
+                        allow="autoplay"
+                        className="w-full h-full border-0 m-0 p-0 block bg-slate-950"
+                      />
+                      {viewerIsViewOnly && (
+                        <div
+                          onContextMenu={(e) => e.preventDefault()}
+                          className="absolute top-0 right-0 w-16 h-16 z-30 cursor-not-allowed"
+                          title="Pop-out & download disabled in View-Only mode"
+                        />
+                      )}
+                    </div>
+                  );
+                }
 
-              <button
-                onClick={handleBackToArchives}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-600 text-gray-400 hover:text-white border border-slate-700 transition"
-                title="Close Window"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+                const isHtml =
+                  Boolean(card.htmlContent) ||
+                  card.targetType === 'html' ||
+                  card.fileType?.includes('html') ||
+                  card.fileName?.endsWith('.html') ||
+                  card.fileName?.endsWith('.htm');
 
-          {/* Full Screen Independent Document Body */}
-          <div className="flex-1 w-full h-full bg-slate-900 relative overflow-hidden flex flex-col">
-            {(() => {
-              const card = independentWindowCard;
-              if (isLoadingFileContent && !card.fileData && !card.htmlContent) {
-                return (
-                  <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white">
-                    <Loader2 className="w-10 h-10 text-emerald-400 animate-spin mb-4" />
-                    <h3 className="text-lg font-bold">Loading {card.fileName || card.title}...</h3>
-                    <p className="text-xs text-gray-400 mt-1">Preparing independent window view...</p>
-                  </div>
-                );
-              }
-              const isHtml =
-                Boolean(card.htmlContent) ||
-                card.targetType === 'html' ||
-                card.fileType?.includes('html') ||
-                card.fileName?.endsWith('.html') ||
-                card.fileName?.endsWith('.htm');
-
-              if (isHtml) {
-                const content = card.htmlContent || card.fileData || '';
-                return (
-                  <iframe
-                    title={card.title}
-                    srcDoc={content}
-                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals"
-                    className="w-full h-full border-0 m-0 p-0 block bg-white"
-                  />
-                );
-              }
-
-              const isPdf =
-                card.fileType?.includes('pdf') ||
-                card.fileName?.endsWith('.pdf') ||
-                card.fileData?.startsWith('data:application/pdf');
-
-              if (isPdf && card.fileData) {
-                return (
-                  <div className="w-full h-full flex flex-col bg-slate-900">
+                if (isHtml) {
+                  const content = card.htmlContent || card.fileData || '';
+                  return (
                     <iframe
                       title={card.title}
-                      src={card.fileData}
-                      className="w-full h-full border-0 block bg-slate-800"
+                      srcDoc={viewerIsViewOnly ? wrapHtmlViewOnly(content) : content}
+                      sandbox={
+                        viewerIsViewOnly
+                          ? 'allow-scripts allow-forms'
+                          : 'allow-scripts allow-same-origin allow-forms allow-popups allow-downloads allow-modals'
+                      }
+                      className="w-full h-full border-0 m-0 p-0 block bg-white"
                     />
-                  </div>
-                );
-              }
+                  );
+                }
 
-              const isImage =
-                card.fileType?.startsWith('image/') ||
-                /\.(png|jpe?g|gif|webp|svg)$/i.test(card.fileName || '') ||
-                card.fileData?.startsWith('data:image/');
+                const isPdf =
+                  card.fileType?.includes('pdf') ||
+                  card.fileName?.endsWith('.pdf') ||
+                  card.fileData?.startsWith('data:application/pdf');
 
-              if (isImage && card.fileData) {
-                return (
-                  <div className="w-full h-full flex items-center justify-center p-6 bg-slate-950 overflow-auto">
-                    <img
-                      src={card.fileData}
-                      alt={card.title}
-                      className="max-h-full max-w-full object-contain rounded-xl shadow-2xl border border-slate-800"
-                    />
-                  </div>
-                );
-              }
+                if (isPdf && card.fileData) {
+                  return (
+                    <div className="w-full h-full flex flex-col bg-slate-900">
+                      <iframe
+                        title={card.title}
+                        src={
+                          viewerIsViewOnly
+                            ? `${card.fileData}#toolbar=0&navpanes=0&scrollbar=1`
+                            : card.fileData
+                        }
+                        className="w-full h-full border-0 block bg-slate-800"
+                      />
+                    </div>
+                  );
+                }
 
-              if (card.link && card.link !== '#') {
+                const isImage =
+                  card.fileType?.startsWith('image/') ||
+                  /\.(png|jpe?g|gif|webp|svg)$/i.test(card.fileName || '') ||
+                  card.fileData?.startsWith('data:image/');
+
+                if (isImage && card.fileData) {
+                  return (
+                    <div className="w-full h-full flex items-center justify-center p-6 bg-slate-950 overflow-auto">
+                      <img
+                        src={card.fileData}
+                        alt={card.title}
+                        draggable={!viewerIsViewOnly}
+                        onContextMenu={viewerIsViewOnly ? (e) => e.preventDefault() : undefined}
+                        className="max-h-full max-w-full object-contain rounded-xl shadow-2xl border border-slate-800"
+                      />
+                    </div>
+                  );
+                }
+
+                if (card.link && card.link !== '#') {
+                  return (
+                    <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white">
+                      <div className="max-w-md w-full p-8 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col items-center">
+                        <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
+                          <Globe className="w-8 h-8" />
+                        </div>
+                        <h3 className="text-xl font-bold mb-2">{card.title}</h3>
+                        {card.subtitle && <p className="text-sm text-gray-400 mb-4">{card.subtitle}</p>}
+                        {!viewerIsViewOnly && (
+                          <>
+                            <p className="text-xs font-mono text-emerald-400 mb-6 break-all px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 w-full text-left">
+                              {card.link}
+                            </p>
+                            <button
+                              onClick={() => window.open(card.link, '_blank', 'noopener,noreferrer')}
+                              className="w-full py-3 px-4 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-2 shadow-lg"
+                            >
+                              <ExternalLink className="w-4 h-4" />
+                              <span>Open Link in New Window</span>
+                            </button>
+                          </>
+                        )}
+                        {viewerIsViewOnly && (
+                          <iframe
+                            title={card.title}
+                            src={card.link}
+                            sandbox="allow-scripts allow-forms"
+                            className="w-full h-80 rounded-xl border border-slate-700 bg-white mt-2"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                }
+
                 return (
                   <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white">
                     <div className="max-w-md w-full p-8 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col items-center">
-                      <div className="w-16 h-16 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4">
-                        <Globe className="w-8 h-8" />
+                      <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
+                        <FileText className="w-8 h-8" />
                       </div>
                       <h3 className="text-xl font-bold mb-2">{card.title}</h3>
-                      {card.subtitle && <p className="text-sm text-gray-400 mb-4">{card.subtitle}</p>}
-                      <p className="text-xs font-mono text-emerald-400 mb-6 break-all px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 w-full text-left">
-                        {card.link}
-                      </p>
-                      <button
-                        onClick={() => window.open(card.link, '_blank', 'noopener,noreferrer')}
-                        className="w-full py-3 px-4 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-2 shadow-lg"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>Open Link in New Window</span>
-                      </button>
+                      {card.fileName && !viewerIsViewOnly && (
+                        <span className="text-xs font-mono text-gray-400 mb-2">
+                          {card.fileName}
+                        </span>
+                      )}
+                      {card.subtitle && <p className="text-sm text-gray-400 mb-6">{card.subtitle}</p>}
+                      {!viewerIsViewOnly && (
+                        <div className="flex gap-3 w-full">
+                          {card.fileData && (
+                            <button
+                              onClick={() => handleDownloadFile(card)}
+                              className="flex-1 py-3 px-4 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-2 shadow-lg"
+                            >
+                              <Download className="w-4 h-4" />
+                              <span>Download</span>
+                            </button>
+                          )}
+                          <button
+                            onClick={() => handleOpenInNewWindow(card)}
+                            className="flex-1 py-3 px-4 rounded-xl font-semibold bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-700 transition flex items-center justify-center gap-2 shadow-sm"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                            <span>New Window</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 );
-              }
-
-              return (
-                <div className="w-full h-full flex flex-col items-center justify-center p-8 text-center bg-slate-950 text-white">
-                  <div className="max-w-md w-full p-8 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl flex flex-col items-center">
-                    <div className="w-16 h-16 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4">
-                      <FileText className="w-8 h-8" />
-                    </div>
-                    <h3 className="text-xl font-bold mb-2">{card.title}</h3>
-                    {card.fileName && (
-                      <span className="text-xs font-mono text-gray-400 mb-2">
-                        {card.fileName}
-                      </span>
-                    )}
-                    {card.subtitle && <p className="text-sm text-gray-400 mb-6">{card.subtitle}</p>}
-                    <div className="flex gap-3 w-full">
-                      {card.fileData && (
-                        <button
-                          onClick={() => handleDownloadFile(card)}
-                          className="flex-1 py-3 px-4 rounded-xl font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center justify-center gap-2 shadow-lg"
-                        >
-                          <Download className="w-4 h-4" />
-                          <span>Download</span>
-                        </button>
-                      )}
-                      <button
-                        onClick={() => handleOpenInNewWindow(card)}
-                        className="flex-1 py-3 px-4 rounded-xl font-semibold bg-slate-800 hover:bg-slate-700 text-gray-200 border border-slate-700 transition flex items-center justify-center gap-2 shadow-sm"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        <span>New Window</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })()}
+              })()}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Developer PIN Authentication Modal */}
       {showAuthModal && (
@@ -4676,6 +6103,65 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                   </div>
                 </div>
 
+                {/* Secured Toggle & Access Control (Available for ALL button types) */}
+                <div
+                  className={`p-3.5 rounded-xl border space-y-2.5 ${
+                    formIsSecured
+                      ? isDark
+                        ? 'bg-amber-950/30 border-amber-500/40'
+                        : 'bg-amber-50 border-amber-300'
+                      : isDark
+                      ? 'bg-gray-800/40 border-gray-700/70'
+                      : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <div className="p-2 rounded-lg bg-amber-500/20 text-amber-500 shrink-0">
+                        {formIsSecured ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+                      </div>
+                      <div>
+                        <p className="font-bold text-xs">Secured (Protected Access)</p>
+                        <p className={`text-[11px] mt-0.5 ${isDark ? 'text-gray-300' : 'text-slate-600'}`}>
+                          Visible on page to everyone, but cannot be opened unless signed in with an Approved Gmail (strict View-Only, no copy or download).
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setFormIsSecured((prev) => !prev)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition shrink-0 ${
+                        formIsSecured
+                          ? 'bg-amber-600 hover:bg-amber-500 text-white border-amber-500 shadow'
+                          : isDark
+                          ? 'bg-gray-800 hover:bg-gray-700 text-gray-300 border-gray-600'
+                          : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
+                      }`}
+                    >
+                      {formIsSecured ? 'Secured: ON' : 'Secured: OFF'}
+                    </button>
+                  </div>
+
+                  {formIsSecured && (
+                    <div className="pt-1">
+                      <label className="block font-semibold uppercase tracking-wider mb-1 text-[10px] text-amber-400">
+                        Extra Approved Gmails for this Item (Optional — combines with Global Approved Gmails)
+                      </label>
+                      <input
+                        type="text"
+                        value={formAllowedEmailsText}
+                        onChange={(e) => setFormAllowedEmailsText(e.target.value)}
+                        placeholder="extra1@gmail.com, extra2@gmail.com"
+                        className={`w-full rounded-xl px-3 py-2 text-xs border focus:outline-none font-mono ${
+                          isDark
+                            ? 'bg-gray-900 border-gray-700 text-white focus:border-amber-500'
+                            : 'bg-white border-slate-300 text-slate-900 focus:border-amber-600'
+                        }`}
+                      />
+                    </div>
+                  )}
+                </div>
+
                 {/* Specific Input for each type */}
                 {formTargetType === 'folder' && (
                   <div
@@ -4723,12 +6209,14 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                     <label className="block font-semibold uppercase tracking-wider mb-1 flex items-center justify-between">
                       <span>Direct HTML Code *</span>
                       <span className="text-[10px] lowercase font-normal opacity-75">
-                        Full &lt;html&gt; documents or custom widgets
+                        {driveConfig?.driveEmail
+                          ? `Saves directly to Google Drive (${driveConfig.driveEmail})`
+                          : 'Full <html> documents or custom widgets'}
                       </span>
                     </label>
                     <textarea
                       rows={4}
-                      required={formTargetType === 'html'}
+                      required={formTargetType === 'html' && !editingCard?.driveFileId}
                       value={formHtmlContent}
                       onChange={(e) => setFormHtmlContent(e.target.value)}
                       placeholder="<!DOCTYPE html><html><head><style>body { font-family: sans-serif; padding: 20px; }</style></head><body><h1>Welcome</h1><p>Your custom content here...</p></body></html>"
@@ -4743,12 +6231,20 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
 
                 {formTargetType === 'file' && (
                   <div className="space-y-2">
-                    <label className="block font-semibold uppercase tracking-wider mb-1">
-                      Select File from PC / Mobile (.pdf, .html, .docx, images, etc.) *
-                    </label>
+                    <div className="flex items-center justify-between">
+                      <label className="block font-semibold uppercase tracking-wider">
+                        Select Single or Multiple Files (All Types • Uploads to Google Drive) *
+                      </label>
+                      <span className="text-[10px] text-blue-400 font-semibold">
+                        {driveConfig?.driveEmail
+                          ? `Target Drive: ${driveConfig.driveEmail}`
+                          : 'Connects Drive on save'}
+                      </span>
+                    </div>
 
                     <input
                       type="file"
+                      multiple
                       ref={fileInputRef}
                       onChange={handleFileChange}
                       className="hidden"
@@ -4762,19 +6258,29 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                           : 'border-slate-300 hover:border-emerald-600 bg-slate-50 hover:bg-slate-100'
                       }`}
                     >
-                      <Upload className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                      <CloudUpload className="w-5 h-5 text-blue-400" />
                       <div>
                         <p className="font-semibold text-xs">
-                          {formFileName ? (
+                          {formSelectedFiles.length > 0 ? (
+                            <span className="text-emerald-500">
+                              {formSelectedFiles.length === 1
+                                ? `Selected File: ${formSelectedFiles[0].name}`
+                                : `Selected ${formSelectedFiles.length} Files for Google Drive Upload`}
+                            </span>
+                          ) : editingCard?.driveFileId ? (
+                            <span className="text-blue-400">
+                              Currently on Google Drive: {editingCard.fileName || editingCard.title} (Click to replace file)
+                            </span>
+                          ) : formFileName ? (
                             <span className="text-emerald-600 dark:text-emerald-400">
                               Selected File: {formFileName}
                             </span>
                           ) : (
-                            'Click to Browse & Upload Any File (.pdf, .html, .docx, images, etc.)'
+                            'Click to Browse & Select Single or Multiple Files (Any Type)'
                           )}
                         </p>
                         <p className={`text-[10px] mt-0.5 ${isDark ? 'text-gray-400' : 'text-slate-500'}`}>
-                          Supports PDF books, lecture slides, question papers, HTML documents, or images
+                          All file types supported (PDF, DOCX, XLSX, PPT, HTML, Audio, Video, Images, ZIP). Uploaded directly to Google Drive.
                         </p>
                       </div>
                     </div>
@@ -4783,29 +6289,23 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                       <p className="text-xs text-red-500 font-medium">{fileReadError}</p>
                     )}
 
-                    {(formFileData || formHtmlContent) && (
-                      <div className="mt-2">
-                        <div className="flex items-center justify-between text-[11px] mb-1 font-medium">
-                          <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                            <Check className="w-3.5 h-3.5" /> File Loaded: {formFileName || 'Uploaded Document'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => fileInputRef.current?.click()}
-                            className="hover:underline text-gray-400"
+                    {formSelectedFiles.length > 0 && (
+                      <div className="mt-2 space-y-1">
+                        {formSelectedFiles.map((f, i) => (
+                          <div
+                            key={`${f.name}-${i}`}
+                            className={`px-3 py-1.5 rounded-lg border text-[11px] font-mono flex items-center justify-between gap-2 ${
+                              isDark
+                                ? 'bg-gray-800/80 border-gray-700 text-gray-300'
+                                : 'bg-slate-100 border-slate-300 text-slate-700'
+                            }`}
                           >
-                            Change File
-                          </button>
-                        </div>
-                        <div
-                          className={`w-full rounded-xl px-3 py-2 text-[11px] border font-mono truncate ${
-                            isDark
-                              ? 'bg-gray-800/80 border-gray-700 text-gray-300'
-                              : 'bg-slate-100 border-slate-300 text-slate-700'
-                          }`}
-                        >
-                          {formFileType || 'application/octet-stream'} • Ready to open or download
-                        </div>
+                            <span className="truncate">{f.name}</span>
+                            <span className="shrink-0 text-gray-400">
+                              {(f.size / 1024).toFixed(1)} KB
+                            </span>
+                          </div>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -4824,6 +6324,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                   {!isAddMode && editingCard && (
                     <button
                       type="button"
+                      disabled={isSavingCard}
                       onClick={() => {
                         const idToDelete = editingCard.id;
                         setEditingCard(null);
@@ -4840,6 +6341,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    disabled={isSavingCard}
                     onClick={() => {
                       setEditingCard(null);
                       setIsAddMode(false);
@@ -4853,9 +6355,15 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                   <button
                     type="submit"
                     disabled={
-                      !formTitle.trim() ||
-                      (formTargetType === 'html' && !formHtmlContent.trim()) ||
-                      (formTargetType === 'file' && !formFileData.trim() && !formHtmlContent.trim()) ||
+                      isSavingCard ||
+                      (!formTitle.trim() && !(formTargetType === 'file' && formSelectedFiles.length > 0)) ||
+                      (formTargetType === 'html' && !formHtmlContent.trim() && !editingCard?.driveFileId) ||
+                      (formTargetType === 'file' &&
+                        formSelectedFiles.length === 0 &&
+                        !formFileData.trim() &&
+                        !formHtmlContent.trim() &&
+                        !editingCard?.driveFileId &&
+                        !editingCard?.hasFileData) ||
                       (formTargetType === 'url' && !formLink.trim())
                     }
                     className={`px-5 py-2 text-white font-semibold rounded-lg shadow-md transition flex items-center gap-1.5 disabled:opacity-50 ${
@@ -4866,14 +6374,25 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
                         : 'bg-emerald-600 hover:bg-emerald-700'
                     }`}
                   >
-                    <Check className="w-4 h-4" />
-                    <span>
-                      {isAddMode
-                        ? formTargetType === 'folder'
-                          ? 'Create Sub Folder'
-                          : 'Create Button Card'
-                        : 'Save Changes'}
-                    </span>
+                    {isSavingCard ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Uploading / Saving...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>
+                          {isAddMode
+                            ? formTargetType === 'folder'
+                              ? 'Create Sub Folder'
+                              : formTargetType === 'file'
+                              ? 'Upload to Google Drive'
+                              : 'Create Button Card'
+                            : 'Save Changes'}
+                        </span>
+                      </>
+                    )}
                   </button>
                 </div>
               </div>
@@ -4882,7 +6401,7 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
         </div>
       )}
 
-      {/* Floating Share Link Copied Toast Notification */}
+      {/* Floating Share Link / Status Toast Notification */}
       {shareToast && (
         <div className="fixed bottom-6 right-6 z-50 max-w-md p-4 rounded-2xl bg-gray-900/95 text-white border border-emerald-500/50 shadow-2xl backdrop-blur-md animate-in slide-in-from-bottom-5 fade-in duration-200">
           <div className="flex items-start gap-3">
@@ -4893,12 +6412,16 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
               <h4 className="text-xs font-bold text-white uppercase tracking-wider">
                 {shareToast.message}
               </h4>
-              <p className="text-xs text-gray-300 mt-1 truncate font-mono bg-gray-800/80 px-2 py-1 rounded border border-gray-700 select-all">
-                {shareToast.url}
-              </p>
-              <p className="text-[11px] text-emerald-400 mt-1">
-                Anyone clicking this URL will open this file directly.
-              </p>
+              {shareToast.url && (
+                <>
+                  <p className="text-xs text-gray-300 mt-1 truncate font-mono bg-gray-800/80 px-2 py-1 rounded border border-gray-700 select-all">
+                    {shareToast.url}
+                  </p>
+                  <p className="text-[11px] text-emerald-400 mt-1">
+                    Anyone clicking this URL will open this file directly.
+                  </p>
+                </>
+              )}
             </div>
             <button
               onClick={() => setShareToast(null)}
@@ -4910,6 +6433,151 @@ export const ArchivesView: React.FC<ArchivesViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Multi-File Google Drive Uploader Modal */}
+      <DriveUploadModal
+        isOpen={showDriveUploadModal}
+        isDark={isDark}
+        folderPath={folderPath}
+        currentFolderTitle={currentFolderCard?.title || 'Archives Home'}
+        rootCards={rootCards}
+        driveConfig={driveConfig}
+        onConnectDrive={() => handleConnectDrive(true)}
+        onUploadCompleted={async (createdCards, updatedFolderIds, resolvedRootFolderId) => {
+          let nextTree = applyDriveFolderIdsToTree(rootCardsRef.current, updatedFolderIds);
+          const existing = getCardsAtPath(nextTree, folderPathRef.current);
+          nextTree = updateCardsAtPath(nextTree, folderPathRef.current, [
+            ...existing,
+            ...createdCards,
+          ]);
+          await saveRootTree(nextTree);
+          if (
+            resolvedRootFolderId &&
+            driveConfigRef.current &&
+            driveConfigRef.current.driveRootFolderId !== resolvedRootFolderId
+          ) {
+            const nextCfg = {
+              ...driveConfigRef.current,
+              driveRootFolderId: resolvedRootFolderId,
+            };
+            await saveDriveConfigToCloud(nextCfg);
+            setDriveConfig(nextCfg);
+          }
+          setShareToast({
+            message: `Uploaded ${createdCards.length} file(s) to Google Drive!`,
+            url: '',
+          });
+          setTimeout(() => setShareToast(null), 3500);
+        }}
+        onClose={() => setShowDriveUploadModal(false)}
+        sanitizeSlugFn={sanitizeSlug}
+      />
+
+      {/* Admin Drive Connection & Approved Gmails Modal */}
+      <DriveSettingsAndAccessModal
+        isOpen={driveSettingsTab !== null}
+        initialTab={driveSettingsTab || 'drive'}
+        isDark={isDark}
+        driveConfig={driveConfig}
+        hasActiveToken={hasDriveToken}
+        onConnectDrive={async (forceSelect) => {
+          await handleConnectDrive(Boolean(forceSelect));
+        }}
+        onReconnectToken={handleReconnectDriveToken}
+        onRemoveDriveAccount={handleRemoveDriveAccount}
+        onUpdateApprovedEmails={handleUpdateApprovedEmails}
+        onSyncAllSecuredToDrive={() => handleSyncAllSecuredDrivePermissions()}
+        onClose={() => setDriveSettingsTab(null)}
+      />
+
+      {/* Temporary Admin Migration Tool: Firebase -> Google Drive */}
+      <FirebaseToDriveModal
+        isOpen={showMigrationModal}
+        isDark={isDark}
+        rootCards={rootCards}
+        driveConfig={driveConfig}
+        onConnectDrive={() => handleConnectDrive(true)}
+        idbGetFn={idbGet}
+        idbDeleteFn={idbDelete}
+        decompressDataFn={decompressData}
+        onSaveMigratedTree={async (updatedRootCards, resolvedRootFolderId) => {
+          await saveRootTree(updatedRootCards);
+          if (
+            resolvedRootFolderId &&
+            driveConfigRef.current &&
+            driveConfigRef.current.driveRootFolderId !== resolvedRootFolderId
+          ) {
+            const nextCfg = {
+              ...driveConfigRef.current,
+              driveRootFolderId: resolvedRootFolderId,
+            };
+            await saveDriveConfigToCloud(nextCfg);
+            setDriveConfig(nextCfg);
+          }
+        }}
+        onClose={() => setShowMigrationModal(false)}
+      />
+
+      {/* Move Card / Folder Modal */}
+      <MoveCardModal
+        card={movingCard}
+        currentPath={folderPath}
+        rootCards={rootCards}
+        isDark={isDark}
+        isMoving={isMovingCard}
+        onConfirmMove={(card, targetPath) =>
+          handleMoveCardToPath(card, folderPathRef.current, targetPath)
+        }
+        onClose={() => setMovingCard(null)}
+      />
+
+      {/* Secured Access Gate for Non-Approved / Signed-Out Visitors */}
+      <SecuredAccessModal
+        card={securedGate?.card || null}
+        user={user}
+        isDark={isDark}
+        onAuthSuccess={(email) => {
+          const gate = securedGate;
+          if (!gate) return;
+          const ok = isUserAuthorizedForCard(
+            gate.card,
+            gate.folderPath,
+            rootCardsRef.current,
+            email,
+            isDeveloperMode,
+            driveConfigRef.current
+          );
+          if (ok) {
+            setSecuredGate(null);
+            if (gate.card.targetType === 'folder') {
+              setFolderPath([...gate.folderPath, gate.card.id]);
+              const newUrl = getFolderPathUrl(
+                [...gate.folderPath, gate.card.id],
+                rootCardsRef.current
+              );
+              window.history.pushState(
+                { folderPath: [...gate.folderPath, gate.card.id] },
+                '',
+                newUrl
+              );
+            } else {
+              setIndependentWindowCard(gate.card);
+              setIndependentFolderPath(gate.folderPath);
+            }
+          }
+        }}
+        onClose={() => setSecuredGate(null)}
+      />
+
+      {/* Explicit Confirmation Modal for Drive Mutations / Deletions */}
+      <DriveConfirmModal
+        dialog={confirmDialog}
+        isDark={isDark}
+        isBusy={isConfirmBusy}
+        onCancel={() => {
+          if (!isConfirmBusy) setConfirmDialog(null);
+        }}
+      />
     </div>
   );
 };
