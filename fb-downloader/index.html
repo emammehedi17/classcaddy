@@ -295,6 +295,7 @@
     <div class="qhead">
     <div class="tools">
       <button class="sec iconbtn" id="sbBtn" type="button" title="১ ও ২ নম্বর অংশ (লিঙ্ক ও নাম) খুলুন / লুকান" aria-label="সাইডবার"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg></button>
+      <button class="sec" id="unstick" title="লিঙ্ক যাচাইয়ে আটকে থাকা আইটেম ছাড়িয়ে ব্যাকগ্রাউন্ড ট্যাব নতুন করে শুরু করে">🔧 আটকে গেলে ঠিক করুন</button>
       <button class="sec" id="pauseAll">⏸ সব পজ করুন</button>
       <button class="sec" id="retryFailed">ব্যর্থগুলো আবার চেষ্টা</button>
       <button class="sec" id="clear">সম্পন্ন / ব্যর্থ তালিকা মুছুন</button>
@@ -360,6 +361,7 @@
   const refs = new Map();   // id -> লাইভ আপডেট হওয়া DOM এলিমেন্ট
   const boxes = new Map();  // id -> আইটেম কার্ড (অটো-স্ক্রলের জন্য)
   const retryRefs = new Map(); // id -> পুনঃচেষ্টার কাউন্টডাউন লাইন
+  const stageRefs = new Map(); // id -> লিঙ্ক যাচাইয়ের বর্তমান ধাপ
   let lastFocus = null, follow = false, lastWheel = 0;
 
   const send = (type, extra) => window.postMessage({ src: "FBDL_PAGE", type, ...extra }, location.origin);
@@ -517,6 +519,7 @@
     updateGo();
   });
 
+  $("unstick").addEventListener("click", () => send("UNSTICK"));
   $("pauseAll").addEventListener("click", () => send(settings.paused ? "RESUME_ALL" : "PAUSE_ALL"));
   $("retryFailed").addEventListener("click", () => send("RETRY_FAILED"));
   $("clear").addEventListener("click", () => send("CLEAR_FINISHED"));
@@ -540,7 +543,7 @@
   function render() {
     const list = $("list");
     const keepY = window.scrollY;
-    refs.clear(); boxes.clear(); retryRefs.clear();
+    refs.clear(); boxes.clear(); retryRefs.clear(); stageRefs.clear();
     const c = (s) => items.filter((i) => i.status === s).length;
     const total = items.length;
     $("stats").textContent =
@@ -587,6 +590,11 @@
         body.appendChild(m);
       }
       if (it.error) body.appendChild(el("div", "errmsg", it.error));
+      if (it.status === "resolving") {
+        const sl = el("div", "retryline", "🔍 লিঙ্ক যাচাই চলছে…");
+        body.appendChild(sl);
+        stageRefs.set(it.id, sl);
+      }
       if (it.status === "error") {
         const rl = el("div", "retryline", "");
         body.appendChild(rl);
@@ -661,6 +669,14 @@
         const sec = Math.max(0, Math.round((s.total - rec) / s.disp));
         r.eta.textContent = "বাকি: " + bn(Math.floor(sec / 60)) + " মি " + bn(sec % 60) + " সে";
       } else r.eta.textContent = "";
+    }
+    for (const it of items) {
+      if (it.status !== "resolving") continue;
+      const sl = stageRefs.get(it.id);
+      if (sl) {
+        const sec = Math.max(0, Math.round((Date.now() - (it.resolveStart || Date.now())) / 1000));
+        sl.textContent = "🔍 " + (it.stage || "লিঙ্ক যাচাই চলছে") + " · " + bn(sec) + " সেকেন্ড";
+      }
     }
     for (const it of items) {
       if (it.status !== "error") continue;
