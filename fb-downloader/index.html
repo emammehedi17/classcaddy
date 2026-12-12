@@ -579,7 +579,7 @@
     const above = $("nameMode").value === "above";
     const base = $("name").value;
     const names = buildNames(list);
-    const entries = list.map((e, i) => ({ url: e.url, name: names[i], raw: above ? e.lines.join("\n") : "" }));
+    const entries = list.map((e, i) => ({ url: e.url, name: names[i], raw: e.lines.join("\n") }));
     const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
     const folder = $("folder").value.trim() || "FB-Videos";
     send("ENQUEUE", { entries, quality, folder });
@@ -617,10 +617,13 @@
   }
   $("copyFailed").addEventListener("click", async () => {
     const failed = items.filter((i) => i.status === "error");
-    const links = failed.map((i) => (i.rawText ? i.rawText + "\n" : "") + (i.origUrl || i.url));
+    const links = failed.map((i) => {
+      const header = i.rawText || i.name || "";
+      return (header ? header + "\n" : "") + (i.origUrl || i.url);
+    });
     if (!links.length) { toast("এখন কোনো ব্যর্থ ভিডিও নেই"); return; }
     const ok = await copyText(links.join("\n"));
-    toast(ok ? bn(links.length) + "টি ব্যর্থ লিঙ্ক কপি হয়েছে (আপনার দেওয়া মূল অবস্থায়" + (failed.some((i) => i.rawText) ? ", নামের লেখাসহ" : "") + ", তালিকার ক্রম ধরে)" : "কপি করা যায়নি; ব্রাউজারের ক্লিপবোর্ড অনুমতি দিন");
+    toast(ok ? bn(links.length) + "টি ব্যর্থ লিঙ্ক কপি হয়েছে (উপরের নামসহ, তালিকার ক্রম ধরে)" : "কপি করা যায়নি; ব্রাউজারের ক্লিপবোর্ড অনুমতি দিন");
   });
 
   $("unstick").addEventListener("click", () => send("UNSTICK"));
