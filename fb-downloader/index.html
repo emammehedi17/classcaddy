@@ -246,7 +246,7 @@
     <button class="sec" id="sideToggle" type="button">✕ বন্ধ করুন</button>
     <section class="card" id="sec1">
       <h2><span class="n">১</span> ভিডিও লিঙ্ক দিন</h2>
-      <textarea id="links" placeholder="প্রতি লাইনে একটি করে লিঙ্ক দিন, যে ক্রমে দেবেন সেই ক্রমেই নামবে&#10;&#10;https://www.facebook.com/groups/.../posts/...&#10;https://www.facebook.com/reel/...&#10;https://www.facebook.com/watch/?v=...&#10;https://fb.watch/..."></textarea>
+      <textarea id="links" placeholder="শুধু লিঙ্ক দিতে পারেন (প্রতি লাইনে একটি), অথবা প্রতিটি লিঙ্কের উপরে নামের লেখাসহ:&#10;&#10;লাইভ ক্লাস - 01&#10;টপিক - ঘড়ি, পর্ব-01&#10;https://www.facebook.com/share/v/...&#10;লাইভ ক্লাস - 02&#10;টপিক - ঘড়ি, পর্ব-02&#10;https://www.facebook.com/share/v/..."></textarea>
       <div class="count" id="count">০টি বৈধ ফেসবুক লিঙ্ক</div>
     </section>
 
@@ -254,7 +254,17 @@
       <h2><span class="n">২</span> নাম ও কোয়ালিটি</h2>
 
       <div class="field">
-        <label for="name">প্রথম ভিডিওর নাম (সিরিয়ালসহ)</label>
+        <label for="nameMode">ফাইলের নাম কোথা থেকে হবে</label>
+        <select id="nameMode">
+          <option value="serial">সিরিয়াল নাম (প্রথম নামের শেষ সংখ্যা বাড়বে)</option>
+          <option value="above">লিঙ্কের উপরের লেখা থেকে</option>
+        </select>
+        <label class="autoscroll" id="commaWrap" style="margin-top:8px; display:none"><input type="checkbox" id="commaOpt" checked> কমার পরের স্পেস "_" করুন</label>
+        <div class="hint" id="modeHint"></div>
+      </div>
+
+      <div class="field">
+        <label for="name" id="nameLabel">প্রথম ভিডিওর নাম (সিরিয়ালসহ)</label>
         <input type="text" id="name" placeholder="যেমন: Math Class 47" autocomplete="off">
         <div class="hint">নামের শেষের সংখ্যা ধরে পরের ভিডিওগুলো নিজে নিজে ৪৮, ৪৯… হবে। ফাঁকা রাখলে ফেসবুকের শিরোনাম নাম হবে।</div>
       </div>
@@ -448,10 +458,55 @@
     updateGo();
   }
 
-  function parseLinks() {
-    const re = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:facebook\.com|fb\.watch|fb\.com)\/[^\s"'<>]+/gi;
-    const found = ($("links").value.match(re) || []).map((s) => s.replace(/[),.;]+$/, ""));
-    return [...new Set(found)];
+  // লিঙ্ক ও তার ঠিক উপরের লেখা (আগের লিঙ্কের পর থেকে এই লিঙ্ক পর্যন্ত লাইনগুলো)
+  const LINK_RE = /(?:https?:\/\/)?(?:[\w-]+\.)*(?:facebook\.com|fb\.watch|fb\.com)\/[^\s"'<>]+/gi;
+  function parseEntries() {
+    const seen = new Set(), out = [];
+    let pending = [];
+    for (const rawLine of $("links").value.split(/\r?\n/)) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const ms = [...line.matchAll(LINK_RE)];
+      if (!ms.length) { pending.push(line.replace(/\s+/g, " ")); continue; }
+      ms.forEach((m, k) => {
+        const url = m[0].replace(/[),.;]+$/, "");
+        const lines = [];
+        if (k === 0) {
+          lines.push(...pending);
+          const before = line.slice(0, m.index).replace(/\s+/g, " ").trim();
+          if (before) lines.push(before);
+        }
+        if (!seen.has(url)) { seen.add(url); out.push({ url, lines }); }
+      });
+      pending = [];
+    }
+    return out;
+  }
+  const parseLinks = () => parseEntries().map((e) => e.url);
+
+  // লেখার লাইনগুলো "_" দিয়ে জুড়ে ফাইলের নাম (কমার পরের স্পেসও "_" হতে পারে)
+  function labelFor(e) {
+    if (!e.lines.length) return "";
+    let s = e.lines.join("_");
+    if ($("commaOpt").checked) s = s.replace(/,\s+/g, ",_");
+    return s;
+  }
+  function buildNames(entries) {
+    const base = $("name").value;
+    if ($("nameMode").value === "above") {
+      const fb = makeNames(base, entries.length);
+      return entries.map((e, i) => labelFor(e) || fb[i] || "");
+    }
+    return makeNames(base, Math.max(entries.length, 1));
+  }
+
+  function applyMode() {
+    const above = $("nameMode").value === "above";
+    $("commaWrap").style.display = above ? "" : "none";
+    $("nameLabel").textContent = above ? "লেখা নেই এমন লিঙ্কের জন্য নাম (ঐচ্ছিক, সিরিয়ালসহ)" : "প্রথম ভিডিওর নাম (সিরিয়ালসহ)";
+    $("modeHint").textContent = above
+      ? "প্রতিটি লিঙ্কের ঠিক উপরের লাইনগুলো \"_\" দিয়ে জুড়ে ফাইলের নাম হবে, যেমন: লাইভ ক্লাস - 01_টপিক - ঘড়ি,_পর্ব-01.mp4। কোনো লিঙ্কের উপরে লেখা না থাকলে নিচের সিরিয়াল নাম (দেওয়া থাকলে), নইলে ফেসবুকের শিরোনাম ব্যবহার হবে।"
+      : "প্রথম ভিডিওর নামের শেষের সংখ্যা ধরে পরেরগুলো নিজে নিজে বাড়বে। লিঙ্কের উপরের লেখা নাম হিসেবে ব্যবহার করতে বামের অপশনটি বদলান।";
   }
 
   function makeNames(base, n, offset = 0) {
@@ -466,15 +521,17 @@
   }
 
   function updatePreview() {
-    const n = parseLinks().length;
-    const base = $("name").value;
+    const entries = parseEntries();
+    const above = $("nameMode").value === "above";
+    const names = buildNames(entries);
     const box = $("preview");
     box.textContent = "";
-    if (!base.trim()) {
+    const hasAny = above ? entries.length > 0 : $("name").value.trim() !== "";
+    if (!hasAny) {
       const s = document.createElement("span"); s.style.color = "#444";
-      s.textContent = "নাম দিলে এখানে দেখা যাবে"; box.appendChild(s); return;
+      s.textContent = above ? "লিঙ্ক ও তার উপরের লেখা দিলে নাম এখানে দেখা যাবে" : "নাম দিলে এখানে দেখা যাবে";
+      box.appendChild(s); return;
     }
-    const names = makeNames(base, Math.max(n, 1));
     const show = names.length <= 4 ? names : [...names.slice(0, 3), null, names[names.length - 1]];
     show.forEach((nm, i) => {
       const d = document.createElement("div");
@@ -482,7 +539,7 @@
       else {
         const k = document.createElement("span"); k.className = "k";
         k.textContent = bn(names.length > 4 && i === 4 ? names.length : i + 1) + ".";
-        const v = document.createElement("span"); v.textContent = nm;
+        const v = document.createElement("span"); v.textContent = nm ? nm + ".mp4" : "(ফেসবুকের শিরোনাম)";
         d.append(k, v);
       }
       box.appendChild(d);
@@ -490,20 +547,19 @@
   }
 
   function updateGo() {
-    const n = parseLinks().length;
-    $("count").textContent = bn(n) + "টি বৈধ ফেসবুক লিঙ্ক";
+    const entries = parseEntries();
+    const n = entries.length;
+    const withText = entries.filter((e) => e.lines.length).length;
+    $("count").textContent = bn(n) + "টি বৈধ ফেসবুক লিঙ্ক" + ($("nameMode").value === "above" ? " · " + bn(withText) + "টির উপরে নামের লেখা পাওয়া গেছে" : "");
     $("go").disabled = !(connected && n > 0);
     updatePreview();
   }
 
-  // রিফ্রেশ করলেও সেটিংস ফিরে আসে
-  $("name").value = load("fbdl_next_name") || "";
-  $("folder").value = load("fbdl_folder") || "FB-Videos";
-  $("links").value = load("fbdl_links") || "";
-  if (load("fbdl_fmt")) $("fmt").value = load("fbdl_fmt");
-  if (load("fbdl_q")) $("q").value = load("fbdl_q");
-  $("qwrap").style.display = $("fmt").value === "audio" ? "none" : "";
-
+  $("nameMode").value = load("fbdl_nameMode") || "serial";
+  $("commaOpt").checked = load("fbdl_comma") !== "0";
+  applyMode();
+  $("nameMode").addEventListener("change", () => { store("fbdl_nameMode", $("nameMode").value); applyMode(); updateGo(); });
+  $("commaOpt").addEventListener("change", () => { store("fbdl_comma", $("commaOpt").checked ? "1" : "0"); updateGo(); });
   $("links").addEventListener("input", () => { store("fbdl_links", $("links").value); updateGo(); });
   $("name").addEventListener("input", () => { store("fbdl_next_name", $("name").value); updateGo(); });
   $("folder").addEventListener("input", () => store("fbdl_folder", $("folder").value));
@@ -519,17 +575,18 @@
   $("conc").addEventListener("change", () => send("SET_CONCURRENCY", { value: parseInt($("conc").value, 10) }));
 
   $("go").addEventListener("click", () => {
-    const urls = parseLinks();
+    const list = parseEntries();
+    const above = $("nameMode").value === "above";
     const base = $("name").value;
-    const names = makeNames(base, urls.length);
-    const entries = urls.map((url, i) => ({ url, name: names[i] }));
+    const names = buildNames(list);
+    const entries = list.map((e, i) => ({ url: e.url, name: names[i], raw: above ? e.lines.join("\n") : "" }));
     const quality = $("fmt").value === "audio" ? "audio" : $("q").value;
     const folder = $("folder").value.trim() || "FB-Videos";
     send("ENQUEUE", { entries, quality, folder });
     setCollapsed(true);
     store("fbdl_folder", folder);
-    if (base.trim()) {
-      const next = makeNames(base, 1, urls.length)[0];
+    if (base.trim() && !above) {
+      const next = makeNames(base, 1, list.length)[0];
       $("name").value = next;
       store("fbdl_next_name", next);
     }
@@ -559,10 +616,11 @@
     } catch (e) { return false; }
   }
   $("copyFailed").addEventListener("click", async () => {
-    const links = items.filter((i) => i.status === "error").map((i) => i.origUrl || i.url);
+    const failed = items.filter((i) => i.status === "error");
+    const links = failed.map((i) => (i.rawText ? i.rawText + "\n" : "") + (i.origUrl || i.url));
     if (!links.length) { toast("এখন কোনো ব্যর্থ ভিডিও নেই"); return; }
     const ok = await copyText(links.join("\n"));
-    toast(ok ? bn(links.length) + "টি ব্যর্থ লিঙ্ক কপি হয়েছে (আপনার দেওয়া মূল অবস্থায়, তালিকার ক্রম ধরে)" : "কপি করা যায়নি; ব্রাউজারের ক্লিপবোর্ড অনুমতি দিন");
+    toast(ok ? bn(links.length) + "টি ব্যর্থ লিঙ্ক কপি হয়েছে (আপনার দেওয়া মূল অবস্থায়" + (failed.some((i) => i.rawText) ? ", নামের লেখাসহ" : "") + ", তালিকার ক্রম ধরে)" : "কপি করা যায়নি; ব্রাউজারের ক্লিপবোর্ড অনুমতি দিন");
   });
 
   $("unstick").addEventListener("click", () => send("UNSTICK"));
