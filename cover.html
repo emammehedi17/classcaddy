@@ -264,6 +264,8 @@
 
         /* A4 Paper Dimensions for preview */
         .a4-paper {
+            flex: none;
+            min-width: 210mm;
             width: 210mm;
             height: 297mm;
             max-height: 297mm;
@@ -1252,8 +1254,11 @@
             element.style.transform = 'none';
 
             // Generate clean PNG via html-to-image
-            htmlToImage.toPng(element, { 
-                pixelRatio: 2, 
+            htmlToImage.toPng(element, {
+                pixelRatio: 2,
+                width: 794,
+                height: 1123,
+                style: { width: '210mm', height: '297mm', minWidth: '210mm', flex: 'none' },
                 backgroundColor: '#ffffff'
             })
             .then(function (dataUrl) {
