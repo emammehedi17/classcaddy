@@ -1387,6 +1387,36 @@
         <i class="fas fa-moon text-2xl"></i>
     </button>
 
+
+<script>
+(function () {
+  var container = document.getElementById('preview-container');
+  var paper = document.getElementById('cover-page-preview');
+  if (!container || !paper) return;
+  function fitPreview() {
+    var available = container.clientWidth - 32;
+    var paperWidth = 794;
+    if (available < paperWidth) {
+      var scale = available / paperWidth;
+      paper.style.transform = 'scale(' + scale + ')';
+      paper.style.transformOrigin = 'top left';
+      container.style.height = Math.ceil(1123 * scale + 32) + 'px';
+      container.style.overflow = 'hidden';
+      container.style.justifyContent = 'flex-start';
+    } else {
+      paper.style.transform = '';
+      paper.style.transformOrigin = '';
+      container.style.height = '';
+      container.style.overflow = '';
+      container.style.justifyContent = '';
+    }
+  }
+  window.addEventListener('resize', fitPreview);
+  window.addEventListener('orientationchange', fitPreview);
+  fitPreview();
+  setTimeout(fitPreview, 300);
+})();
+</script>
 <script type="module" src="script.js"></script>
 </body>
 </html>
