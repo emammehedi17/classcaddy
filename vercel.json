@@ -77,5 +77,24 @@
         }
       ]
     }
+  ],
+  "redirects": [
+    {
+      "source": "/cover.html",
+      "destination": "/cover",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "query",
+          "key": "cc-page",
+          "value": "/cover.html"
+        }
+      ],
+      "destination": "/cover",
+      "permanent": false
+    }
   ]
 }
