@@ -1347,7 +1347,8 @@
             element.style.transform = 'none';
 
             // Generate clean PNG via html-to-image
-            htmlToImage.toPng(element, {
+            htmlToImage.toJpeg(element, {
+                quality: 0.85,
                 pixelRatio: 2,
                 width: 794,
                 height: 1123,
@@ -1363,7 +1364,7 @@
                 const pdfWidth = pdf.internal.pageSize.getWidth();
                 const pdfHeight = pdf.internal.pageSize.getHeight();
                 
-                pdf.addImage(dataUrl, 'PNG', 0, 0, pdfWidth, pdfHeight);
+                pdf.addImage(dataUrl, 'JPEG', 0, 0, pdfWidth, pdfHeight);
                 pdf.save(filename);
                 
                 downloadBtn.innerHTML = originalBtnHtml;
