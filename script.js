@@ -1641,7 +1641,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const currentPath = (window.location.pathname || '').toLowerCase();
     const isLegacyTopLevelPage = window.self === window.top && window.location.protocol !== 'file:' &&
         !isMainReactApp() && /\.html?$/i.test(currentPath) &&
-        !['/index.html', '/archives.html', '/about.html', '/contact.html', '/privacy.html', '/privacy-policy.html', '/academic.html', '/cover.html'].includes(currentPath);
+        !['/index.html', '/archives.html', '/about.html', '/contact.html', '/privacy.html', '/privacy-policy.html', '/academic.html', '/cover.html', '/cover'].includes(currentPath);
     if (isLegacyTopLevelPage) {
         const page = window.location.pathname + window.location.search + window.location.hash;
         window.location.replace(`/?cc-page=${encodeURIComponent(page)}`);
