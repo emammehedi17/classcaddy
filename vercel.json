@@ -93,7 +93,7 @@
           "value": "/cover.html"
         }
       ],
-      "destination": "/cover",
+      "destination": "/cover?",
       "permanent": false
     }
   ]
