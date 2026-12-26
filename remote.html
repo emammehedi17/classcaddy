@@ -3,139 +3,128 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Remote Screen — Class Caddy</title>
+<title>ClassCaddy Remote</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
   body{font-family:system-ui,"Noto Sans Bengali",sans-serif;margin:0;background:#0f172a;color:#e5e7eb}
-  .wrap{max-width:900px;margin:0 auto;padding:24px 16px}
-  h1{font-size:24px} .card{background:#1e293b;border-radius:14px;padding:20px;margin:16px 0}
-  input{font-size:17px;padding:11px 14px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;width:min(320px,90%)}
-  button{font-size:16px;padding:11px 22px;border:none;border-radius:10px;background:#059669;color:#fff;cursor:pointer;margin:8px 8px 0 0}
-  button.secondary{background:#475569}
-  video{width:100%;background:#000;border-radius:12px}
+  .wrap{max-width:1000px;margin:0 auto;padding:24px 16px}
+  h1{font-size:26px;margin-bottom:4px}
+  .card{background:#1e293b;border-radius:14px;padding:20px;margin:16px 0}
+  button{font-size:16px;padding:12px 24px;border:none;border-radius:10px;background:#059669;color:#fff;cursor:pointer}
   #status{color:#93c5fd;min-height:24px}
-  #pointer{position:fixed;width:34px;height:34px;border:4px solid #f59e0b;background:rgba(245,158,11,.35);border-radius:50%;pointer-events:none;display:none;z-index:9999;transform:translate(-50%,-50%)}
+  #screen{width:100%;background:#000;border-radius:12px;display:none;cursor:crosshair}
+  .linkbox{background:#0f172a;border:1px solid #475569;border-radius:10px;padding:12px;word-break:break-all;margin:12px 0;display:none}
   .small{color:#94a3b8;font-size:14px;line-height:1.7}
+  .dev{display:flex;align-items:center;gap:14px;margin-top:28px;padding-top:18px;border-top:1px solid #334155}
+  .dev img{width:56px;height:56px;border-radius:50%;object-fit:cover}
+  .dev a{color:#60a5fa;text-decoration:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>Remote Screen</h1>
+  <h1>ClassCaddy Remote</h1>
   <p id="status">প্রস্তুত।</p>
 
   <div class="card" id="hostCard">
-    <h2>আমি screen দেখব</h2>
-    <p class="small">একটা password ঠিক করে link-টা বন্ধুকে পাঠান। সে share শুরু করলে তার screen এখানে দেখা যাবে।</p>
-    <input id="hostPass" placeholder="Password ঠিক করুন">
-    <br><button id="hostBtn">Link তৈরি করুন</button>
-    <p id="hostLink" class="small"></p>
-    <video id="remoteVideo" autoplay playsinline controls></video>
+    <h2>বন্ধুর screen দেখুন ও চালান</h2>
+    <p class="small">Link তৈরি করে বন্ধুকে পাঠান। তার computer-এ ClassCaddy Remote app থাকলে link-এ click করলেই permission চাইবে, Allow করলেই তার screen এখানে আসবে। Password লাগবে না।</p>
+    <button id="createBtn">Link তৈরি করুন</button>
+    <div class="linkbox" id="linkBox"></div>
+    <img id="screen" alt="বন্ধুর screen">
   </div>
 
-  <div class="card" id="guestCard">
-    <h2>আমি screen share করব</h2>
-    <p class="small">Password দিন, তারপর browser-এর permission-এ <b>Entire Screen</b> বেছে নিন — তাহলে পুরো computer দেখা যাবে। যেকোনো সময় বন্ধ করতে পারবেন।</p>
-    <input id="guestPass" placeholder="Password">
-    <br><button id="guestBtn">Share শুরু করুন</button>
-    <button id="stopBtn" class="secondary" style="display:none">Share বন্ধ করুন</button>
+  <div class="card" id="guestCard" style="display:none">
+    <h2>Screen share শুরু করুন</h2>
+    <p class="small">ClassCaddy Remote app খুলছে… permission চাইলে <b>Yes / Allow</b> চাপুন। App খুলতে না চাইলে নিচের button চাপুন। App install করা না থাকলে আগে app-টা install করে নিন।</p>
+    <button id="openAppBtn">App খুলুন</button>
+  </div>
+
+  <div class="dev">
+    <img src="data:image/jpeg;base64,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" alt="Emam Mehedi">
+    <div>
+      <div>Developed by <b>Emam Mehedi</b></div>
+      <a href="https://facebook.com/emammehedi17" target="_blank" rel="noopener">facebook.com/emammehedi17</a>
+    </div>
   </div>
 </div>
-<div id="pointer"></div>
 <script>
 const $ = id => document.getElementById(id);
 const status = t => $('status').textContent = t;
-async function roomId(pass){
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cc-remote:' + pass));
-  return 'cc-remote-' + [...new Uint8Array(buf)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
-}
 const params = new URLSearchParams(location.search);
-if (params.get('join')) { $('hostCard').style.display='none'; status('Password দিয়ে share শুরু করুন।'); }
+const roomParam = params.get('room');
 
-// Host: wait for the friend's screen
-$('hostBtn').onclick = async () => {
-  const pass = $('hostPass').value.trim();
-  if (pass.length < 4) { status('কমপক্ষে ৪ অক্ষরের password দিন।'); return; }
-  const id = await roomId(pass);
-  const peer = new Peer(id);
-  peer.on('open', () => {
-    const link = location.origin + location.pathname + '?join=1';
-    $('hostLink').innerHTML = 'বন্ধুকে এই link আর password পাঠান:<br><b>' + link + '</b>';
-    status('অপেক্ষা করছি… বন্ধু share শুরু করলেই screen আসবে।');
-  });
-  peer.on('call', call => {
-    call.answer();
-    call.on('stream', stream => { $('remoteVideo').srcObject = stream; status('Screen দেখা যাচ্ছে।'); });
-    call.on('close', () => status('Share বন্ধ হয়েছে।'));
-  });
-  peer.on('connection', conn => {
-    conn.on('open', () => { window._pointerConn = conn; });
-    window._pointerConn = conn;
-  });
-  peer.on('error', e => status('সমস্যা: ' + e.type + ' — password বদলে আবার চেষ্টা করুন।'));
-  // send pointer position over the video
-  const video = $('remoteVideo');
-  const send = d => { if (window._pointerConn && window._pointerConn.open) window._pointerConn.send(d); };
-  const pos = ev => { const r = video.getBoundingClientRect();
-    return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)),
-             y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) }; };
-  let lastMove = 0;
-  video.addEventListener('mousemove', ev => {
-    const now = Date.now(); if (now - lastMove < 40) return; lastMove = now;
-    send({ type: 'move', ...pos(ev) });
-  });
-  video.addEventListener('click', ev => send({ type: 'click', button: 0, ...pos(ev) }));
-  video.addEventListener('contextmenu', ev => { ev.preventDefault(); send({ type: 'click', button: 2, ...pos(ev) }); });
-  video.addEventListener('dblclick', ev => send({ type: 'dblclick', ...pos(ev) }));
-  video.addEventListener('wheel', ev => { ev.preventDefault(); send({ type: 'wheel', delta: ev.deltaY > 0 ? -120 : 120 }); }, { passive: false });
-  const vkMap = { Enter:13, Backspace:8, Tab:9, Escape:27, Delete:46, ArrowLeft:37, ArrowUp:38, ArrowRight:39, ArrowDown:40,
-    Home:36, End:35, PageUp:33, PageDown:34, Shift:16, Control:17, Alt:18, Meta:91, CapsLock:20, ' ':32 };
-  const vkOf = ev => vkMap[ev.key] || (ev.key.length === 1 ? ev.key.toUpperCase().charCodeAt(0) : 0);
-  video.tabIndex = 0;
-  video.addEventListener('keydown', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type: 'key', vk, down: true }); } });
-  video.addEventListener('keyup', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type: 'key', vk, down: false }); } });
-};
-
-// Guest: share screen to host
-let localStream = null;
-$('guestBtn').onclick = async () => {
-  const pass = $('guestPass').value.trim();
-  if (!pass) { status('Password দিন।'); return; }
-  try {
-    localStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
-  } catch (e) { status('Permission দেওয়া হয়নি।'); return; }
-  const id = await roomId(pass);
-  const peer = new Peer();
-  peer.on('open', () => {
-    const call = peer.call(id, localStream);
-    const conn = peer.connect(id, { reliable: true });
-    conn.on('open', () => status('Share চলছে। বন্ধু আপনার screen দেখতে পাচ্ছে, pointer-ও কাজ করবে।'));
-    let helperWs = null;
-    if (params.get('helper')) {
-      helperWs = new WebSocket('ws://127.0.0.1:17321/ws');
-      helperWs.onopen = () => status('Share চলছে, control-ও চালু আছে।');
-      helperWs.onerror = () => status('Helper program পাওয়া যায়নি — ClassCaddy-Remote.exe চালু আছে তো?');
-    }
-    conn.on('data', d => {
-      if (helperWs && helperWs.readyState === 1 && d.type) helperWs.send(JSON.stringify(d));
-      const p = $('pointer');
-      p.style.display = 'block';
-      p.style.left = (d.x * innerWidth) + 'px';
-      p.style.top = (d.y * innerHeight) + 'px';
+if (roomParam) {
+  $('hostCard').style.display = 'none';
+  $('guestCard').style.display = '';
+  const openApp = () => { location.href = 'classcaddy-remote://room/' + roomParam; };
+  $('openAppBtn').onclick = openApp;
+  setTimeout(openApp, 400);
+  status('App খোলার চেষ্টা চলছে…');
+} else {
+  $('createBtn').onclick = () => {
+    const room = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+    const link = location.origin + location.pathname + '?room=' + room;
+    const box = $('linkBox');
+    box.style.display = 'block';
+    box.innerHTML = 'এই link-টা বন্ধুকে পাঠান:<br><b>' + link + '</b>';
+    status('অপেক্ষা করছি… বন্ধু link-এ click করে Allow করলেই screen আসবে।');
+    const peer = new Peer();
+    peer.on('open', () => {
+      const tryConnect = () => {
+        const conn = peer.connect('cc-remote-' + room, { serialization: 'raw', reliable: true });
+        let opened = false;
+        conn.on('open', () => { opened = true; status('যুক্ত হয়েছে, screen আসছে…'); wireControl(conn); });
+        conn.on('data', handleFrame);
+        conn.on('close', () => status('Share বন্ধ হয়েছে।'));
+        conn.on('error', () => { if (!opened) setTimeout(tryConnect, 2000); });
+        setTimeout(() => { if (!opened) { try { conn.close(); } catch(e){} tryConnect(); } }, 4000);
+      };
+      tryConnect();
     });
-    status('Share চলছে। বন্ধু আপনার screen দেখতে পাচ্ছে।');
-    $('stopBtn').style.display = '';
-    localStream.getVideoTracks()[0].onended = () => stopShare(peer);
-    $('stopBtn').onclick = () => stopShare(peer);
-    function stopShare(peer){
-      localStream.getTracks().forEach(t => t.stop());
-      peer.destroy();
-      $('pointer').style.display = 'none';
-      $('stopBtn').style.display = 'none';
-      status('Share বন্ধ হয়েছে।');
+    peer.on('error', e => { if (e.type !== 'peer-unavailable') status('সমস্যা: ' + e.type); });
+  };
+
+  const frames = {};
+  function handleFrame(data) {
+    const buf = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data);
+    if (buf.length < 8) return;
+    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const fid = dv.getUint32(0), idx = dv.getUint16(4), count = dv.getUint16(6);
+    if (!frames[fid]) frames[fid] = { parts: new Array(count), got: 0, count };
+    const f = frames[fid];
+    if (!f.parts[idx]) { f.parts[idx] = buf.slice(8); f.got++; }
+    if (f.got === f.count) {
+      const blob = new Blob(f.parts, { type: 'image/jpeg' });
+      const img = $('screen');
+      const old = img.src;
+      img.src = URL.createObjectURL(blob);
+      img.style.display = 'block';
+      if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+      status('Screen দেখা যাচ্ছে — mouse, click, scroll, keyboard সব চলবে।');
+      for (const k in frames) if (+k < fid) delete frames[k];
     }
-  });
-  peer.on('error', e => status('সমস্যা: ' + e.type + ' — password ঠিক আছে তো?'));
-};
+  }
+
+  function wireControl(conn) {
+    const img = $('screen');
+    const send = d => { if (conn.open) conn.send(JSON.stringify(d)); };
+    const pos = ev => { const r = img.getBoundingClientRect();
+      return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)),
+               y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) }; };
+    let last = 0;
+    img.addEventListener('mousemove', ev => { const n = Date.now(); if (n - last < 40) return; last = n; send({ type:'move', ...pos(ev) }); });
+    img.addEventListener('click', ev => send({ type:'click', button:0, ...pos(ev) }));
+    img.addEventListener('contextmenu', ev => { ev.preventDefault(); send({ type:'click', button:2, ...pos(ev) }); });
+    img.addEventListener('dblclick', ev => send({ type:'dblclick', ...pos(ev) }));
+    img.addEventListener('wheel', ev => { ev.preventDefault(); send({ type:'wheel', delta: ev.deltaY > 0 ? -120 : 120 }); }, { passive:false });
+    const vkMap = { Enter:13, Backspace:8, Tab:9, Escape:27, Delete:46, ArrowLeft:37, ArrowUp:38, ArrowRight:39, ArrowDown:40,
+      Home:36, End:35, PageUp:33, PageDown:34, Shift:16, Control:17, Alt:18, Meta:91, CapsLock:20, ' ':32 };
+    const vkOf = ev => vkMap[ev.key] || (ev.key.length === 1 ? ev.key.toUpperCase().charCodeAt(0) : 0);
+    img.tabIndex = 0;
+    img.addEventListener('keydown', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type:'key', vk, down:true }); } });
+    img.addEventListener('keyup', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type:'key', vk, down:false }); } });
+  }
+}
 </script>
 </body>
 </html>
