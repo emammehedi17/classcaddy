@@ -10,9 +10,9 @@
   .wrap{max-width:1000px;margin:0 auto;padding:24px 16px}
   h1{font-size:26px;margin-bottom:4px}
   .card{background:#1e293b;border-radius:14px;padding:20px;margin:16px 0}
-  button{font-size:16px;padding:12px 24px;border:none;border-radius:10px;background:#059669;color:#fff;cursor:pointer}
+  button{font-size:17px;padding:13px 26px;border:none;border-radius:10px;background:#059669;color:#fff;cursor:pointer}
   #status{color:#93c5fd;min-height:24px}
-  #screen{width:100%;background:#000;border-radius:12px;display:none;cursor:crosshair}
+  video{width:100%;background:#000;border-radius:12px;display:none;cursor:crosshair}
   .linkbox{background:#0f172a;border:1px solid #475569;border-radius:10px;padding:12px;word-break:break-all;margin:12px 0;display:none}
   .small{color:#94a3b8;font-size:14px;line-height:1.7}
   .dev{display:flex;align-items:center;gap:14px;margin-top:28px;padding-top:18px;border-top:1px solid #334155}
@@ -27,16 +27,16 @@
 
   <div class="card" id="hostCard">
     <h2>বন্ধুর screen দেখুন ও চালান</h2>
-    <p class="small">Link তৈরি করে বন্ধুকে পাঠান। তার computer-এ ClassCaddy Remote app থাকলে link-এ click করলেই permission চাইবে, Allow করলেই তার screen এখানে আসবে। Password লাগবে না।</p>
+    <p class="small">Link তৈরি করে বন্ধুকে পাঠান। তার computer-এ ClassCaddy Remote app খোলা থাকলে link-এ click করলেই Entire Screen permission আসবে, Allow করলেই তার screen এখানে আসবে। Password লাগবে না।</p>
     <button id="createBtn">Link তৈরি করুন</button>
     <div class="linkbox" id="linkBox"></div>
-    <img id="screen" alt="বন্ধুর screen">
+    <video id="screen" autoplay playsinline></video>
   </div>
 
   <div class="card" id="guestCard" style="display:none">
-    <h2>Screen share শুরু করুন</h2>
-    <p class="small">ClassCaddy Remote app খুলছে… permission চাইলে <b>Yes / Allow</b> চাপুন। App খুলতে না চাইলে নিচের button চাপুন। App install করা না থাকলে আগে app-টা install করে নিন।</p>
-    <button id="openAppBtn">App খুলুন</button>
+    <h2>Screen share করুন</h2>
+    <p class="small">Permission আসলে <b>Entire Screen</b> বেছে নিয়ে <b>Allow / Share</b> চাপুন। ClassCaddy Remote app-টা খোলা রাখুন, তাহলে বন্ধু mouse/keyboard-ও চালাতে পারবে।</p>
+    <button id="shareBtn">Entire Screen share করুন</button>
   </div>
 
   <div class="dev">
@@ -51,78 +51,86 @@
 const $ = id => document.getElementById(id);
 const status = t => $('status').textContent = t;
 const params = new URLSearchParams(location.search);
-const roomParam = params.get('room');
+const room = params.get('room');
 
-if (roomParam) {
+if (room) {
+  // Guest: link opened in browser, ask Entire Screen directly
   $('hostCard').style.display = 'none';
   $('guestCard').style.display = '';
-  const openApp = () => { location.href = 'classcaddy-remote://room/' + roomParam; };
-  $('openAppBtn').onclick = openApp;
-  setTimeout(openApp, 400);
-  status('App খোলার চেষ্টা চলছে…');
+  let started = false;
+  async function startShare() {
+    if (started) return;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+    } catch (e) {
+      status('Permission দেওয়া হয়নি। আবার button চেপে Entire Screen বেছে Allow করুন।');
+      return;
+    }
+    started = true;
+    $('shareBtn').style.display = 'none';
+    status('Share চলছে। বন্ধু আপনার screen দেখতে পাচ্ছে।');
+    let helperWs = null;
+    try {
+      helperWs = new WebSocket('ws://127.0.0.1:17321/ws');
+      helperWs.onopen = () => status('Share চলছে, control-ও চালু আছে।');
+      helperWs.onerror = () => status('Share চলছে, কিন্তু app খোলা নেই বলে control হবে না। ClassCaddy-Remote.exe চালু করুন।');
+    } catch (e) {}
+    const peer = new Peer();
+    peer.on('open', () => {
+      peer.call('cc-remote-' + room, stream);
+      const conn = peer.connect('cc-remote-' + room, { reliable: true });
+      conn.on('data', d => {
+        if (helperWs && helperWs.readyState === 1) helperWs.send(typeof d === 'string' ? d : JSON.stringify(d));
+      });
+    });
+    stream.getVideoTracks()[0].onended = () => status('Share বন্ধ হয়েছে।');
+  }
+  $('shareBtn').onclick = startShare;
+  startShare(); // try immediately; if browser wants a click, button remains
 } else {
+  // Host
   $('createBtn').onclick = () => {
-    const room = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
-    const link = location.origin + location.pathname + '?room=' + room;
+    const r = Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+    const link = location.origin + location.pathname + '?room=' + r;
     const box = $('linkBox');
     box.style.display = 'block';
     box.innerHTML = 'এই link-টা বন্ধুকে পাঠান:<br><b>' + link + '</b>';
-    status('অপেক্ষা করছি… বন্ধু link-এ click করে Allow করলেই screen আসবে।');
-    const peer = new Peer();
-    peer.on('open', () => {
-      const tryConnect = () => {
-        const conn = peer.connect('cc-remote-' + room, { serialization: 'raw', reliable: true });
-        let opened = false;
-        conn.on('open', () => { opened = true; status('যুক্ত হয়েছে, screen আসছে…'); wireControl(conn); });
-        conn.on('data', handleFrame);
-        conn.on('close', () => status('Share বন্ধ হয়েছে।'));
-        conn.on('error', () => { if (!opened) setTimeout(tryConnect, 2000); });
-        setTimeout(() => { if (!opened) { try { conn.close(); } catch(e){} tryConnect(); } }, 4000);
-      };
-      tryConnect();
+    status('অপেক্ষা করছি… বন্ধু link-এ click করে Entire Screen Allow করলেই screen আসবে।');
+    const peer = new Peer('cc-remote-' + r);
+    peer.on('call', call => {
+      call.answer();
+      call.on('stream', stream => {
+        const v = $('screen');
+        v.srcObject = stream;
+        v.style.display = 'block';
+        status('Screen দেখা যাচ্ছে — mouse, click, scroll, keyboard সব চলবে।');
+      });
     });
-    peer.on('error', e => { if (e.type !== 'peer-unavailable') status('সমস্যা: ' + e.type); });
+    peer.on('connection', conn => {
+      conn.on('open', () => wireControl(conn));
+    });
+    peer.on('error', e => status('সমস্যা: ' + e.type + ' — আবার Link তৈরি করুন।'));
   };
 
-  const frames = {};
-  function handleFrame(data) {
-    const buf = data instanceof ArrayBuffer ? new Uint8Array(data) : new Uint8Array(data);
-    if (buf.length < 8) return;
-    const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-    const fid = dv.getUint32(0), idx = dv.getUint16(4), count = dv.getUint16(6);
-    if (!frames[fid]) frames[fid] = { parts: new Array(count), got: 0, count };
-    const f = frames[fid];
-    if (!f.parts[idx]) { f.parts[idx] = buf.slice(8); f.got++; }
-    if (f.got === f.count) {
-      const blob = new Blob(f.parts, { type: 'image/jpeg' });
-      const img = $('screen');
-      const old = img.src;
-      img.src = URL.createObjectURL(blob);
-      img.style.display = 'block';
-      if (old.startsWith('blob:')) URL.revokeObjectURL(old);
-      status('Screen দেখা যাচ্ছে — mouse, click, scroll, keyboard সব চলবে।');
-      for (const k in frames) if (+k < fid) delete frames[k];
-    }
-  }
-
   function wireControl(conn) {
-    const img = $('screen');
+    const v = $('screen');
     const send = d => { if (conn.open) conn.send(JSON.stringify(d)); };
-    const pos = ev => { const r = img.getBoundingClientRect();
+    const pos = ev => { const r = v.getBoundingClientRect();
       return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)),
                y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) }; };
     let last = 0;
-    img.addEventListener('mousemove', ev => { const n = Date.now(); if (n - last < 40) return; last = n; send({ type:'move', ...pos(ev) }); });
-    img.addEventListener('click', ev => send({ type:'click', button:0, ...pos(ev) }));
-    img.addEventListener('contextmenu', ev => { ev.preventDefault(); send({ type:'click', button:2, ...pos(ev) }); });
-    img.addEventListener('dblclick', ev => send({ type:'dblclick', ...pos(ev) }));
-    img.addEventListener('wheel', ev => { ev.preventDefault(); send({ type:'wheel', delta: ev.deltaY > 0 ? -120 : 120 }); }, { passive:false });
+    v.addEventListener('mousemove', ev => { const n = Date.now(); if (n - last < 40) return; last = n; send({ type:'move', ...pos(ev) }); });
+    v.addEventListener('click', ev => send({ type:'click', button:0, ...pos(ev) }));
+    v.addEventListener('contextmenu', ev => { ev.preventDefault(); send({ type:'click', button:2, ...pos(ev) }); });
+    v.addEventListener('dblclick', ev => send({ type:'dblclick', ...pos(ev) }));
+    v.addEventListener('wheel', ev => { ev.preventDefault(); send({ type:'wheel', delta: ev.deltaY > 0 ? -120 : 120 }); }, { passive:false });
     const vkMap = { Enter:13, Backspace:8, Tab:9, Escape:27, Delete:46, ArrowLeft:37, ArrowUp:38, ArrowRight:39, ArrowDown:40,
       Home:36, End:35, PageUp:33, PageDown:34, Shift:16, Control:17, Alt:18, Meta:91, CapsLock:20, ' ':32 };
     const vkOf = ev => vkMap[ev.key] || (ev.key.length === 1 ? ev.key.toUpperCase().charCodeAt(0) : 0);
-    img.tabIndex = 0;
-    img.addEventListener('keydown', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type:'key', vk, down:true }); } });
-    img.addEventListener('keyup', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type:'key', vk, down:false }); } });
+    v.tabIndex = 0;
+    v.addEventListener('keydown', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type:'key', vk, down:true }); } });
+    v.addEventListener('keyup', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type:'key', vk, down:false }); } });
   }
 }
 </script>
