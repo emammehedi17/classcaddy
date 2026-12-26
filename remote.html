@@ -14,7 +14,7 @@
   button.secondary{background:#475569}
   video{width:100%;background:#000;border-radius:12px}
   #status{color:#93c5fd;min-height:24px}
-  #pointer{position:fixed;width:22px;height:22px;border:3px solid #f59e0b;border-radius:50%;pointer-events:none;display:none;z-index:9999;transform:translate(-50%,-50%)}
+  #pointer{position:fixed;width:34px;height:34px;border:4px solid #f59e0b;background:rgba(245,158,11,.35);border-radius:50%;pointer-events:none;display:none;z-index:9999;transform:translate(-50%,-50%)}
   .small{color:#94a3b8;font-size:14px;line-height:1.7}
 </style>
 </head>
@@ -68,8 +68,8 @@ $('hostBtn').onclick = async () => {
     call.on('close', () => status('Share বন্ধ হয়েছে।'));
   });
   peer.on('connection', conn => {
+    conn.on('open', () => { window._pointerConn = conn; });
     window._pointerConn = conn;
-    status('বন্ধু যুক্ত হয়েছে।');
   });
   peer.on('error', e => status('সমস্যা: ' + e.type + ' — password বদলে আবার চেষ্টা করুন।'));
   // send pointer position over the video
@@ -93,7 +93,8 @@ $('guestBtn').onclick = async () => {
   const peer = new Peer();
   peer.on('open', () => {
     const call = peer.call(id, localStream);
-    const conn = peer.connect(id);
+    const conn = peer.connect(id, { reliable: true });
+    conn.on('open', () => status('Share চলছে। বন্ধু আপনার screen দেখতে পাচ্ছে, pointer-ও কাজ করবে।'));
     conn.on('data', d => {
       const p = $('pointer');
       p.style.display = 'block';
