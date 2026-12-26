@@ -30,7 +30,7 @@
     <p class="small">Link তৈরি করে বন্ধুকে পাঠান। তার computer-এ ClassCaddy Remote app খোলা থাকলে link-এ click করলেই Entire Screen permission আসবে, Allow করলেই তার screen এখানে আসবে। Password লাগবে না।</p>
     <button id="createBtn">Link তৈরি করুন</button>
     <div class="linkbox" id="linkBox"></div>
-    <video id="screen" autoplay playsinline></video>
+    <video id="screen" autoplay muted playsinline></video>
     <button id="fsBtn" style="display:none;margin-top:12px">Fullscreen করুন</button>
   </div>
 
@@ -79,7 +79,16 @@ if (room) {
     } catch (e) {}
     const peer = new Peer();
     peer.on('open', () => {
-      peer.call('cc-remote-' + room, stream);
+      const call = peer.call('cc-remote-' + room, stream);
+      try {
+        const pc = call.peerConnection;
+        const caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities('video');
+        if (pc && caps) {
+          const vp8 = caps.codecs.filter(c => /VP8/i.test(c.mimeType));
+          const rest = caps.codecs.filter(c => !/VP8/i.test(c.mimeType));
+          pc.getTransceivers().forEach(t => { if (t.sender && t.sender.track && t.sender.track.kind === 'video' && t.setCodecPreferences) t.setCodecPreferences([...vp8, ...rest]); });
+        }
+      } catch (e) {}
       const conn = peer.connect('cc-remote-' + room, { reliable: true });
       conn.on('data', d => {
         if (helperWs && helperWs.readyState === 1) helperWs.send(typeof d === 'string' ? d : JSON.stringify(d));
@@ -103,8 +112,19 @@ if (room) {
       call.answer();
       call.on('stream', stream => {
         const v = $('screen');
+        v.muted = true;
         v.srcObject = stream;
-        v.style.display = 'block'; $('fsBtn').style.display = '';
+        v.style.display = 'block';
+        const tryPlay = () => v.play().catch(() => {});
+        tryPlay();
+        v.onloadedmetadata = tryPlay;
+        const track = stream.getVideoTracks()[0];
+        if (track) {
+          track.onunmute = tryPlay;
+          setTimeout(() => {
+            if (v.videoWidth === 0) status('Screen এসেছে কিন্তু ছবি আসছে না — video-তে একবার click করুন, না হলে বন্ধুকে আবার share করতে বলুন।');
+          }, 3000);
+        } $('fsBtn').style.display = '';
         $('fsBtn').onclick = () => { if (v.requestFullscreen) v.requestFullscreen(); };
         status('Screen দেখা যাচ্ছে — mouse, click, scroll, keyboard সব চলবে।');
       });
