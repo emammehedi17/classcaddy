@@ -109,7 +109,14 @@ $('guestBtn').onclick = async () => {
     const call = peer.call(id, localStream);
     const conn = peer.connect(id, { reliable: true });
     conn.on('open', () => status('Share চলছে। বন্ধু আপনার screen দেখতে পাচ্ছে, pointer-ও কাজ করবে।'));
+    let helperWs = null;
+    if (params.get('helper')) {
+      helperWs = new WebSocket('ws://127.0.0.1:17321/ws');
+      helperWs.onopen = () => status('Share চলছে, control-ও চালু আছে।');
+      helperWs.onerror = () => status('Helper program পাওয়া যায়নি — ClassCaddy-Remote.exe চালু আছে তো?');
+    }
     conn.on('data', d => {
+      if (helperWs && helperWs.readyState === 1 && d.type) helperWs.send(JSON.stringify(d));
       const p = $('pointer');
       p.style.display = 'block';
       p.style.left = (d.x * innerWidth) + 'px';
