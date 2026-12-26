@@ -54,6 +54,13 @@ const $ = id => document.getElementById(id);
 const status = t => $('status').textContent = t;
 const params = new URLSearchParams(location.search);
 const room = params.get('room');
+const ICE = { config: { iceServers: [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+  { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
+] } };
+
 
 if (room) {
   // Guest: link opened in browser, ask Entire Screen directly
@@ -78,7 +85,7 @@ if (room) {
       helperWs.onopen = () => status('Share চলছে, control-ও চালু আছে।');
       helperWs.onerror = () => status('Share চলছে, কিন্তু app খোলা নেই বলে control হবে না। ClassCaddy-Remote.exe চালু করুন।');
     } catch (e) {}
-    const peer = new Peer();
+    const peer = new Peer(undefined, ICE);
     peer.on('open', () => {
       const call = peer.call('cc-remote-' + room, stream);
       try {
@@ -108,7 +115,7 @@ if (room) {
     box.style.display = 'block';
     box.innerHTML = 'এই link-টা বন্ধুকে পাঠান:<br><b>' + link + '</b>';
     status('অপেক্ষা করছি… বন্ধু link-এ click করে Entire Screen Allow করলেই screen আসবে।');
-    const peer = new Peer('cc-remote-' + r);
+    const peer = new Peer('cc-remote-' + r, ICE);
     peer.on('call', call => {
       call.answer();
       call.on('stream', stream => {
