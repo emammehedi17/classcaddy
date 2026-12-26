@@ -31,6 +31,7 @@
     <button id="createBtn">Link তৈরি করুন</button>
     <div class="linkbox" id="linkBox"></div>
     <video id="screen" autoplay playsinline></video>
+    <button id="fsBtn" style="display:none;margin-top:12px">Fullscreen করুন</button>
   </div>
 
   <div class="card" id="guestCard" style="display:none">
@@ -103,7 +104,8 @@ if (room) {
       call.on('stream', stream => {
         const v = $('screen');
         v.srcObject = stream;
-        v.style.display = 'block';
+        v.style.display = 'block'; $('fsBtn').style.display = '';
+        $('fsBtn').onclick = () => { if (v.requestFullscreen) v.requestFullscreen(); };
         status('Screen দেখা যাচ্ছে — mouse, click, scroll, keyboard সব চলবে।');
       });
     });
