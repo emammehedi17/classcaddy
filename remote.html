@@ -24,6 +24,7 @@
 <div class="wrap">
   <h1>ClassCaddy Remote</h1>
   <p id="status">প্রস্তুত।</p>
+  <p id="diag" class="small"></p>
 
   <div class="card" id="hostCard">
     <h2>বন্ধুর screen দেখুন ও চালান</h2>
@@ -63,7 +64,7 @@ if (room) {
     if (started) return;
     let stream;
     try {
-      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30, width: { max: 1920 }, height: { max: 1080 }, displaySurface: 'monitor' }, audio: false });
     } catch (e) {
       status('Permission দেওয়া হয়নি। আবার button চেপে Entire Screen বেছে Allow করুন।');
       return;
@@ -119,12 +120,24 @@ if (room) {
         tryPlay();
         v.onloadedmetadata = tryPlay;
         const track = stream.getVideoTracks()[0];
-        if (track) {
-          track.onunmute = tryPlay;
-          setTimeout(() => {
-            if (v.videoWidth === 0) status('Screen এসেছে কিন্তু ছবি আসছে না — video-তে একবার click করুন, না হলে বন্ধুকে আবার share করতে বলুন।');
-          }, 3000);
-        } $('fsBtn').style.display = '';
+        if (track) track.onunmute = tryPlay;
+        const pc = call.peerConnection;
+        const diagTimer = setInterval(async () => {
+          let bytes = 0, frames = 0, codec = '';
+          try {
+            const stats = await pc.getStats();
+            stats.forEach(r => {
+              if (r.type === 'inbound-rtp' && r.kind === 'video') { bytes = r.bytesReceived || 0; frames = r.framesDecoded || 0; }
+              if (r.type === 'codec' && r.mimeType && /video/i.test(r.mimeType)) codec = r.mimeType;
+            });
+          } catch (e) {}
+          $('diag').textContent = 'video: ' + v.videoWidth + 'x' + v.videoHeight +
+            ' | connection: ' + (pc ? pc.connectionState : '?') +
+            ' | data: ' + Math.round(bytes / 1024) + ' KB | frames: ' + frames +
+            (codec ? ' | codec: ' + codec : '') +
+            (track ? ' | track: ' + track.readyState + (track.muted ? ' (muted)' : '') : '');
+          if (v.videoWidth > 0 && frames > 0) clearInterval(diagTimer);
+        }, 1000); $('fsBtn').style.display = '';
         $('fsBtn').onclick = () => { if (v.requestFullscreen) v.requestFullscreen(); };
         status('Screen দেখা যাচ্ছে — mouse, click, scroll, keyboard সব চলবে।');
       });
