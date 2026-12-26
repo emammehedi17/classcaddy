@@ -74,11 +74,25 @@ $('hostBtn').onclick = async () => {
   peer.on('error', e => status('সমস্যা: ' + e.type + ' — password বদলে আবার চেষ্টা করুন।'));
   // send pointer position over the video
   const video = $('remoteVideo');
+  const send = d => { if (window._pointerConn && window._pointerConn.open) window._pointerConn.send(d); };
+  const pos = ev => { const r = video.getBoundingClientRect();
+    return { x: Math.min(1, Math.max(0, (ev.clientX - r.left) / r.width)),
+             y: Math.min(1, Math.max(0, (ev.clientY - r.top) / r.height)) }; };
+  let lastMove = 0;
   video.addEventListener('mousemove', ev => {
-    if (!window._pointerConn || !window._pointerConn.open) return;
-    const r = video.getBoundingClientRect();
-    window._pointerConn.send({ x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height });
+    const now = Date.now(); if (now - lastMove < 40) return; lastMove = now;
+    send({ type: 'move', ...pos(ev) });
   });
+  video.addEventListener('click', ev => send({ type: 'click', button: 0, ...pos(ev) }));
+  video.addEventListener('contextmenu', ev => { ev.preventDefault(); send({ type: 'click', button: 2, ...pos(ev) }); });
+  video.addEventListener('dblclick', ev => send({ type: 'dblclick', ...pos(ev) }));
+  video.addEventListener('wheel', ev => { ev.preventDefault(); send({ type: 'wheel', delta: ev.deltaY > 0 ? -120 : 120 }); }, { passive: false });
+  const vkMap = { Enter:13, Backspace:8, Tab:9, Escape:27, Delete:46, ArrowLeft:37, ArrowUp:38, ArrowRight:39, ArrowDown:40,
+    Home:36, End:35, PageUp:33, PageDown:34, Shift:16, Control:17, Alt:18, Meta:91, CapsLock:20, ' ':32 };
+  const vkOf = ev => vkMap[ev.key] || (ev.key.length === 1 ? ev.key.toUpperCase().charCodeAt(0) : 0);
+  video.tabIndex = 0;
+  video.addEventListener('keydown', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type: 'key', vk, down: true }); } });
+  video.addEventListener('keyup', ev => { const vk = vkOf(ev); if (vk) { ev.preventDefault(); send({ type: 'key', vk, down: false }); } });
 };
 
 // Guest: share screen to host
