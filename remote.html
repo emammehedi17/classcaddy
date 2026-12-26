@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote Screen — Class Caddy</title>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  body{font-family:system-ui,"Noto Sans Bengali",sans-serif;margin:0;background:#0f172a;color:#e5e7eb}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px}
+  h1{font-size:24px} .card{background:#1e293b;border-radius:14px;padding:20px;margin:16px 0}
+  input{font-size:17px;padding:11px 14px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#fff;width:min(320px,90%)}
+  button{font-size:16px;padding:11px 22px;border:none;border-radius:10px;background:#059669;color:#fff;cursor:pointer;margin:8px 8px 0 0}
+  button.secondary{background:#475569}
+  video{width:100%;background:#000;border-radius:12px}
+  #status{color:#93c5fd;min-height:24px}
+  #pointer{position:fixed;width:22px;height:22px;border:3px solid #f59e0b;border-radius:50%;pointer-events:none;display:none;z-index:9999;transform:translate(-50%,-50%)}
+  .small{color:#94a3b8;font-size:14px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Remote Screen</h1>
+  <p id="status">প্রস্তুত।</p>
+
+  <div class="card" id="hostCard">
+    <h2>আমি screen দেখব</h2>
+    <p class="small">একটা password ঠিক করে link-টা বন্ধুকে পাঠান। সে share শুরু করলে তার screen এখানে দেখা যাবে।</p>
+    <input id="hostPass" placeholder="Password ঠিক করুন">
+    <br><button id="hostBtn">Link তৈরি করুন</button>
+    <p id="hostLink" class="small"></p>
+    <video id="remoteVideo" autoplay playsinline controls></video>
+  </div>
+
+  <div class="card" id="guestCard">
+    <h2>আমি screen share করব</h2>
+    <p class="small">Password দিন, তারপর browser-এর permission-এ <b>Entire Screen</b> বেছে নিন — তাহলে পুরো computer দেখা যাবে। যেকোনো সময় বন্ধ করতে পারবেন।</p>
+    <input id="guestPass" placeholder="Password">
+    <br><button id="guestBtn">Share শুরু করুন</button>
+    <button id="stopBtn" class="secondary" style="display:none">Share বন্ধ করুন</button>
+  </div>
+</div>
+<div id="pointer"></div>
+<script>
+const $ = id => document.getElementById(id);
+const status = t => $('status').textContent = t;
+async function roomId(pass){
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('cc-remote:' + pass));
+  return 'cc-remote-' + [...new Uint8Array(buf)].slice(0,12).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+const params = new URLSearchParams(location.search);
+if (params.get('join')) { $('hostCard').style.display='none'; status('Password দিয়ে share শুরু করুন।'); }
+
+// Host: wait for the friend's screen
+$('hostBtn').onclick = async () => {
+  const pass = $('hostPass').value.trim();
+  if (pass.length < 4) { status('কমপক্ষে ৪ অক্ষরের password দিন।'); return; }
+  const id = await roomId(pass);
+  const peer = new Peer(id);
+  peer.on('open', () => {
+    const link = location.origin + location.pathname + '?join=1';
+    $('hostLink').innerHTML = 'বন্ধুকে এই link আর password পাঠান:<br><b>' + link + '</b>';
+    status('অপেক্ষা করছি… বন্ধু share শুরু করলেই screen আসবে।');
+  });
+  peer.on('call', call => {
+    call.answer();
+    call.on('stream', stream => { $('remoteVideo').srcObject = stream; status('Screen দেখা যাচ্ছে।'); });
+    call.on('close', () => status('Share বন্ধ হয়েছে।'));
+  });
+  peer.on('connection', conn => {
+    window._pointerConn = conn;
+    status('বন্ধু যুক্ত হয়েছে।');
+  });
+  peer.on('error', e => status('সমস্যা: ' + e.type + ' — password বদলে আবার চেষ্টা করুন।'));
+  // send pointer position over the video
+  const video = $('remoteVideo');
+  video.addEventListener('mousemove', ev => {
+    if (!window._pointerConn || !window._pointerConn.open) return;
+    const r = video.getBoundingClientRect();
+    window._pointerConn.send({ x: (ev.clientX - r.left) / r.width, y: (ev.clientY - r.top) / r.height });
+  });
+};
+
+// Guest: share screen to host
+let localStream = null;
+$('guestBtn').onclick = async () => {
+  const pass = $('guestPass').value.trim();
+  if (!pass) { status('Password দিন।'); return; }
+  try {
+    localStream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 }, audio: false });
+  } catch (e) { status('Permission দেওয়া হয়নি।'); return; }
+  const id = await roomId(pass);
+  const peer = new Peer();
+  peer.on('open', () => {
+    const call = peer.call(id, localStream);
+    const conn = peer.connect(id);
+    conn.on('data', d => {
+      const p = $('pointer');
+      p.style.display = 'block';
+      p.style.left = (d.x * innerWidth) + 'px';
+      p.style.top = (d.y * innerHeight) + 'px';
+    });
+    status('Share চলছে। বন্ধু আপনার screen দেখতে পাচ্ছে।');
+    $('stopBtn').style.display = '';
+    localStream.getVideoTracks()[0].onended = () => stopShare(peer);
+    $('stopBtn').onclick = () => stopShare(peer);
+    function stopShare(peer){
+      localStream.getTracks().forEach(t => t.stop());
+      peer.destroy();
+      $('pointer').style.display = 'none';
+      $('stopBtn').style.display = 'none';
+      status('Share বন্ধ হয়েছে।');
+    }
+  });
+  peer.on('error', e => status('সমস্যা: ' + e.type + ' — password ঠিক আছে তো?'));
+};
+</script>
+</body>
+</html>

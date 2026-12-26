@@ -61,6 +61,10 @@
     {
       "source": "/cover",
       "destination": "/cover.html"
+    },
+    {
+      "source": "/remote",
+      "destination": "/remote.html"
     }
   ],
   "headers": [
